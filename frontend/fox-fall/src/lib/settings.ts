@@ -25,10 +25,7 @@ export const settings = ref({
 
 	overlayAlwaysVisible: false,
 	useNatoAlphabet: true,
-	showTooltip: true,
-	showWindTooltip: true,
 	showWindMeters: false,
-	hidePinnedHeaders: false,
 	toggleButtonScale: 1,
 	unitIconScale: 1,
 	fontScale: 1,

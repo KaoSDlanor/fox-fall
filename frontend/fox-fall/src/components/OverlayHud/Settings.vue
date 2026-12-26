@@ -91,22 +91,6 @@
 						</div>
 						-->
 						<div class="Settings__row">
-							<label>Show firing solution in bottom right</label>
-							<PrimeCheckBox
-								binary
-								v-model="settings.showTooltip"
-								@update:model-value="saveSettings"
-							/>
-						</div>
-						<div class="Settings__row">
-							<label>Show wind in bottom right</label>
-							<PrimeCheckBox
-								binary
-								v-model="settings.showWindTooltip"
-								@update:model-value="saveSettings"
-							/>
-						</div>
-						<div class="Settings__row">
 							<label>Use NATO alphabet</label>
 							<PrimeCheckBox
 								binary
@@ -175,14 +159,6 @@
 				</TabPanel>
 				<TabPanel value="interface">
 					<div class="Settings__content">
-						<div class="Settings__row">
-							<label>Hide pinned headers</label>
-							<PrimeCheckBox
-								binary
-								v-model="settings.hidePinnedHeaders"
-								@update:model-value="saveSettings"
-							/>
-						</div>
 						<div class="Settings__row">
 							<label>Show wind meters</label>
 							<PrimeCheckBox
