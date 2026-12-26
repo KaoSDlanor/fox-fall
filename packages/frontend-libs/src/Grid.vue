@@ -19,7 +19,7 @@
 		:stroke-width="
 			props.gridLineWidth / viewport.resolvedZoom
 		"
-		:stroke-dasharray="`${props.gridDashLength / viewport.resolvedZoom} ${props.gridDashGap / viewport.resolvedZoom}`"
+		:stroke-dasharray="strokeDasharray"
 	>
 		<g class="Grid__vertical__container">
 			<line
@@ -103,6 +103,12 @@
 	});
 
 	const gridSize = computed(() => cellCount.value * CELL_SIZE);
+
+	const strokeDasharray = computed(() => {
+		// If the gap between dashes is zero then just draw a line (undefined). A dash pattern without gaps looks solid but every dash is still rendered individually, which would be very slow
+		if (props.gridDashGap <= 0) return undefined;
+		return `${props.gridDashLength / viewport.value.resolvedZoom} ${props.gridDashGap / viewport.value.resolvedZoom}`;
+	});
 
 	const screenPosition = computed(() => {
 		return viewport.value.toScreenPosition(
