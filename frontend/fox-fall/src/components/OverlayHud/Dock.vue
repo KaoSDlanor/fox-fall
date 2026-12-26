@@ -104,7 +104,34 @@
 	const showHelp = async () => {
 		const version = await window.electronApi?.getRunningVersion();
 		alert(
-			`Version: ${version}\n\nControls:\nLeft click: select unit\nLeft click drag: move unit / pan camera\nRight click drag / shift + left click drag: rotate camera\nScroll: zoom camera (hold CTRL to zoom 5x faster or shift to zoom 10x slower)\n\nClick unit's create buttons to insert a new child units\nCTRL + click unit's create buttons to change the unit type\n\nShow firing arcs by selecting an artillery unit or a target.\nAlternatively pin/hover an artillery unit and a target\n`
+			[
+				...(version ? [`Version: ${version}`, ''] : []),
+				'GETTING STARTED',
+				'1. With the in-game map open, click "Calibrate grid" in the bottom bar. Drag from one corner of a grid square on the map to the opposite corner.',
+				`2. Right click your gun's position and choose Artillery, then its shell and model.`,
+				'3. Right click what you want to hit and choose Target.',
+				'4. In the Wind panel, enter your best estimate of the wind: the direction it is blowing towards, and its strength as the Tier.',
+				'5. Aim your gun using the Rounded Distance and Azimuth in the Firing Solution panel.',
+				'If you have several guns or targets, select or pin the ones you want to use.',
+				'',
+				'CORRECTING YOUR WIND ESTIMATE',
+				'Fire a shot, then right click where it landed. Choose LandingZone and, if asked, the target you were firing at. Click "Update wind" in its panel to correct the wind, then aim again.',
+				'',
+				'USING BINOCULARS',
+				`Right click where you are standing and choose Spotter, then Binoculars. In your target's panel, set "Sighted from" to that spotter, then enter the distance and azimuth you see.`,
+				'',
+				'MOUSE',
+				'Drag the map: move the view',
+				'Scroll: zoom (hold Ctrl for faster, Shift for slower)',
+				'Right click the map: add a unit',
+				'Click a unit: open its panel',
+				'Drag a unit: move it',
+				'Click the compass: fit all units on screen',
+				'',
+				'KEYBOARD (click the map first)',
+				'Arrow keys: move the view (hold Shift to move one grid square)',
+				'Ctrl + Z / Ctrl + Y: undo / redo',
+			].join('\n')
 		);
 	};
 
