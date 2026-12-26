@@ -6,18 +6,6 @@
 			}}
 		</div>
 
-		<CompassIcon
-			class="Hud__compass"
-			:style="{
-				'--viewport-deg': artillery.viewport.value.rotation,
-				opacity: settings.compassOpacity,
-				'pointer-events': settings.compassOpacity > 0 ? 'auto' : 'none',
-			}"
-			alt="Reset rotation"
-			:model-value="-artillery.viewport.value.rotation"
-			@pointerdown.stop="onCompassClicked()"
-		/>
-
 		<div class="Hud__viewport-controls">
 			<PrimeButton
 				class="Dock__button"
@@ -47,6 +35,16 @@
 				title="Lock zoom"
 			>
 				<ZoomIcon />
+			</PrimeButton>
+			<PrimeButton
+				class="Dock__button"
+				raised
+				severity="secondary"
+				:disabled="settings.lockPan"
+				@pointerdown.stop="fitUnitsOnScreen()"
+				title="Fit all units on screen"
+			>
+				<i class="pi pi-expand" />
 			</PrimeButton>
 		</div>
 
@@ -106,45 +104,20 @@
 		pointer-events: none;
 	}
 
-	.Hud__compass {
+	.Hud__viewport-controls {
 		position: fixed;
 		top: 1em;
 		right: 1em;
 
-		width: 10em;
-		height: 10em;
-		border-radius: 50%;
-
-		transform: rotate(calc(var(--viewport-deg) * 1deg));
-		transform-origin: 50% 50%;
-
-		cursor: pointer;
-		user-select: none;
-		filter: url(#outline-black);
-	}
-
-	.Hud__viewport-controls {
-		position: fixed;
-		top: 1em;
-		right: 12em;
-		height: 10em;
-
 		display: flex;
-		flex-direction: column;
-		justify-content: space-around;
 		gap: 0.5em;
 		filter: url(#outline-black);
-
-		.Dock__button {
-			flex: 1 0 0;
-		}
 	}
 </style>
 
 <script setup lang="ts">
 	import PrimeButton from 'primevue/button';
 	import { ref, watch } from 'vue';
-	import CompassIcon from '@packages/frontend-libs/dist/icons/CompassIcon.vue';
 	import DragIcon from '@packages/frontend-libs/dist/icons/DragIcon.vue';
 	// import RotateIcon from '@packages/frontend-libs/dist/icons/RotateIcon.vue';
 	import ZoomIcon from '@packages/frontend-libs/dist/icons/ZoomIcon.vue';
@@ -159,7 +132,7 @@
 	import { settings } from '@/lib/settings';
 import { provideUnitSettingsOpen } from '@/contexts/unit-settings-open';
 
-	const onCompassClicked = async () => {
+	const fitUnitsOnScreen = async () => {
 		await artillery.viewport.value.withSmoothing(async () => {
 			artillery.resetViewport();
 		});

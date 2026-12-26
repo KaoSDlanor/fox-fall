@@ -68,7 +68,8 @@
 			<PrimeButton
 				v-if="artillery.overlayOpen.value"
 				class="Wind__information__button"
-				label="Reset"
+				severity="secondary"
+				label="Clear wind"
 				@pointerdown.stop="artillery.resetWind()"
 			/>
 		</div>

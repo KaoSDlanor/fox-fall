@@ -420,7 +420,9 @@
 					<i class="pi pi-window-minimize" />
 				</PrimeButton>
 			</template>
-			<template v-else> No unit selected </template>
+			<template v-else>
+				{{ hasUnits ? 'No unit selected' : 'Right click the map to add a gun' }}
+			</template>
 		</div>
 	</FoxDialog>
 </template>
@@ -610,6 +612,11 @@
 		if (props.unitId == null) return null;
 		return artillery.sharedState.currentState.value.unitMap[props.unitId];
 	});
+
+	const hasUnits = computed(
+		() =>
+			Object.keys(artillery.sharedState.currentState.value.unitMap).length > 0
+	);
 
 	const unitLabel = computed(() => {
 		if (unit.value == null) return 'Unit settings';

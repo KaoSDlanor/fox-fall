@@ -32,7 +32,6 @@ export const settings = ref({
 	gridDashLength: 3,
 	gridDashGap: 0,
 	gridLineWidth: 1,
-	compassOpacity: 1,
 	firingArcOpacity: 0,
 	screenshotOpacity: 1,
 	showMinMaxSpread: true,

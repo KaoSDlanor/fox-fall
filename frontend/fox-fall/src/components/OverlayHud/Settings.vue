@@ -168,19 +168,6 @@
 							/>
 						</div>
 						<div class="Settings__row">
-							<label>Compass opacity</label>
-							<NumberInput
-								:model-value="Math.floor(settings.compassOpacity * 100)"
-								@update:model-value="
-									settings.compassOpacity = Math.floor($event) / 100;
-									saveSettings();
-								"
-								:autofocus="true"
-								:fraction-digits="0"
-								:min="0"
-							/>
-						</div>
-						<div class="Settings__row">
 							<label>Firing arc label opacity</label>
 							<NumberInput
 								:model-value="Math.floor(settings.firingArcOpacity * 100)"

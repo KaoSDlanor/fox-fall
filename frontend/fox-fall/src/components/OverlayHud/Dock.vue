@@ -126,7 +126,7 @@
 				'Right click the map: add a unit',
 				'Click a unit: open its panel',
 				'Drag a unit: move it',
-				'Click the compass: fit all units on screen',
+				'Buttons in the top right: lock panning, lock zooming, fit all units on screen',
 				'',
 				'KEYBOARD (click the map first)',
 				'Arrow keys: move the view (hold Shift to move one grid square)',
