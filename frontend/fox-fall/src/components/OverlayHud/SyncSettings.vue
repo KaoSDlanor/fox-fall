@@ -15,7 +15,11 @@
 				<label>Sync code:</label>
 				<FoxText ref="codeInput" v-model="connectionDetails.code" />
 			</div>
-			<PrimeButton class="Sync__settings__button" label="Connect" />
+			<PrimeButton
+				class="Sync__settings__button"
+				label="Connect"
+				@click.stop="connect()"
+			/>
 		</div>
 	</FoxDialog>
 </template>
