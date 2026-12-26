@@ -163,16 +163,11 @@ const SetWindowLongPtr = user32.func("SetWindowLongPtrW", "int32", [
 	"void*", // dwNewLong
 ]);
 
-const EnumWindowsProc = koffi.proto(`
-	bool EnumWindowsProc(
-		void* hwnd,
-		void* lParam
-	)
-`);
-
-const EnumWindows = user32.func("EnumWindows", "bool", [
-	koffi.pointer(EnumWindowsProc), // lpEnumFunc
-	"void*", // lParam
+const FindWindowExW = user32.func("FindWindowExW", "void*", [
+	"void*", // hWndParent
+	"void*", // hWndChildAfter
+	koffi.types.str16, // lpszClass
+	koffi.types.str16, // lpszWindow
 ]);
 
 const WinEventProc = koffi.proto(`
@@ -286,26 +281,16 @@ export function setWindowLongPointer(
 	return SetWindowLongPtr(hwnd, nIndex, dwNewLong) as HWND;
 }
 
-export function enumWindows(callback: (hwnd: HWND) => boolean) {
-	EnumWindows(function enumWindowsCallback(hwnd: HWND, lParam: number) {
-		return callback(hwnd);
-	}, 0);
-}
-
 export function findWindow(
 	windowTitle: string,
 	strictMatch: boolean
 ): HWND | null {
-	let hwnd: HWND | null = null;
-	enumWindows(function enumWindowsCallback(h) {
-		const title = getWindowTitle(h);
-		if (titleMatches(title, windowTitle, strictMatch)) {
-			hwnd = h;
-			return false;
-		}
-		return true;
-	});
-	return hwnd;
+	let hwnd: HWND | null = FindWindowExW(null, null, null, null);
+	while (hwnd) {
+		if (titleMatches(getWindowTitle(hwnd), windowTitle, strictMatch)) return hwnd;
+		hwnd = FindWindowExW(null, hwnd, null, null);
+	}
+	return null;
 }
 
 export function onWindowPositionChange(callback: (hwnd: HWND) => void) {
@@ -475,6 +460,14 @@ export function monitorWindowClientRect(
 	callback: (hwnd: HWND_Value, position: RECT_TYPE | null) => void
 ) {
 	let hwnd: HWND_Value | null = null;
+	let destroyed = false;
+
+	function attachToExistingWindow() {
+		const foundHwnd = findWindow(windowTitle, strictMatch);
+		if (!foundHwnd) return;
+		hwnd = koffi.address(foundHwnd);
+		callback(hwnd, getWindowClientRect(hwnd));
+	}
 
 	function onPositionUpdated (h: HWND) {
 		const newHwnd = koffi.address(h);
@@ -494,19 +487,18 @@ export function monitorWindowClientRect(
 
 	const unmonitor = onWindowPositionChange(onPositionUpdated);
 
-	Promise.resolve().then(() => {
-		const foundHwnd = findWindow(windowTitle, strictMatch);
-		if (foundHwnd) {
-			hwnd = koffi.address(foundHwnd);
-			const position = getWindowClientRect(hwnd);
-			callback(hwnd, position);
-		}
-	});
+	Promise.resolve().then(attachToExistingWindow);
 
 	return {
-		update: function updateMonitoredWindowPosition() {
-			if (!hwnd) return;
-			onPositionUpdated(hwnd);
+		// Events can miss a window closing (it is still measurable while being destroyed) or appearing (its title may be set late)
+		update: function updateMonitoredWindow() {
+			if (destroyed) return;
+			if (hwnd != null && !getWindowClientRect(hwnd)) {
+				const closedHwnd = hwnd;
+				hwnd = null;
+				callback(closedHwnd, null);
+			}
+			if (hwnd == null) attachToExistingWindow();
 		},
 		reset: function resetMonitoredWindowPosition(newWindowTitle: string = windowTitle, newStrictMatch: boolean = strictMatch) {
 			hwnd = null;
@@ -514,6 +506,7 @@ export function monitorWindowClientRect(
 			strictMatch = newStrictMatch;
 		},
 		destroy: function destroyMonitoredWindow() {
+			destroyed = true;
 			unmonitor();
 		},
 	};
@@ -657,6 +650,8 @@ export function setWindowAsOverlay(
 	let lastFocusedState: boolean | null = null;
 
 	const _update = () => {
+		windowMonitor.update();
+
 		if (!lastBackdropPosition || !lastFocusedState) {
 			const overlayPlacement = getWindowPlacement(overlayHwnd);
 			if (overlayPlacement.showCmd !== WINDOW_SHOW_COMMAND.SW_SHOWMINIMIZED) {
