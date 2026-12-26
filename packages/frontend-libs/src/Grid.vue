@@ -2,13 +2,9 @@
 	<svg
 		class="Grid__container"
 		:style="{
-			'--viewport-x': screenPosition.x,
-			'--viewport-y': screenPosition.y,
-			'--offset-x': screenOffset.x,
-			'--offset-y': screenOffset.y,
-			'--viewport-deg': viewport.rotation,
-			'--viewport-zoom': viewport.resolvedZoom,
-			'--grid-size': gridSize * viewport.resolvedZoom,
+			width: `${gridSize * viewport.resolvedZoom}px`,
+			height: `${gridSize * viewport.resolvedZoom}px`,
+			transform,
 			'z-index': props.layer,
 		}"
 		version="1.1"
@@ -51,18 +47,11 @@
 		position: absolute;
 		left: 0;
 		top: 0;
-		width: calc(var(--grid-size) * 1px);
-		height: calc(var(--grid-size) * 1px);
 
 		overflow: visible;
 		pointer-events: none;
 
 		transform-origin: 0 0;
-		transform: translate(
-				calc(1px * (var(--viewport-x) + var(--offset-x)) + 50vw),
-				calc(1px * (var(--viewport-y) + var(--offset-y)) + 50vh)
-			)
-			rotate(calc(var(--viewport-deg) * 1deg));
 	}
 </style>
 
@@ -137,5 +126,11 @@
 					CELL_VIEWPORT_SIZE,
 			})
 		);
+	});
+
+	const transform = computed(() => {
+		const x = screenPosition.value.x + screenOffset.value.x;
+		const y = screenPosition.value.y + screenOffset.value.y;
+		return `translate(calc(${x}px + 50vw), calc(${y}px + 50vh)) rotate(${viewport.value.rotation}deg)`;
 	});
 </script>

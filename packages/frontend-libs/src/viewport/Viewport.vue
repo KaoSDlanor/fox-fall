@@ -1,13 +1,7 @@
 <template>
 	<div
 		class="Viewport__container"
-		:style="{
-			'--viewport-x': viewport.position.x,
-			'--viewport-y': viewport.position.y,
-
-			'--viewport-deg': viewport.rotation,
-			'--viewport-zoom': viewport.resolvedZoom,
-		}"
+		:style="{ transform }"
 	>
 		<slot />
 	</div>
@@ -24,16 +18,17 @@
 		overflow: visible;
 
 		transform-origin: 50% 50%;
-		transform: translate(
-				calc(var(--viewport-x) * 1px + 50vw),
-				calc(var(--viewport-y) * 1px + 50vh)
-			)
-			rotate(calc(var(--viewport-deg) * 1deg)) scale(var(--viewport-zoom));
 	}
 </style>
 
 <script setup lang="ts">
+	import { computed } from 'vue';
 	import { injectViewport } from './viewport';
 
 	const viewport = injectViewport();
+
+	const transform = computed(() => {
+		const { position, rotation, resolvedZoom } = viewport.value;
+		return `translate(calc(${position.x}px + 50vw), calc(${position.y}px + 50vh)) rotate(${rotation}deg) scale(${resolvedZoom})`;
+	});
 </script>
