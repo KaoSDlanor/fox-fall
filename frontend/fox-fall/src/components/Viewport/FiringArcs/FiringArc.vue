@@ -10,6 +10,7 @@
 			xmlns="http://www.w3.org/2000/svg"
 			:class="{
 				'FiringArc__svg--primary': props.isPrimary,
+				'FiringArc__svg--animated': artillery.overlayOpen.value,
 			}"
 			preserve-aspect-ratio="none"
 		>
@@ -98,7 +99,6 @@
 		stroke: var(--color-primary-contrast);
 		stroke-width: 0.2em;
 		stroke-dasharray: var(--_line-dash-size) var(--_line-gap-size);
-		animation: FiringArc__dash 1s linear infinite;
 		fill: transparent;
 		filter: url(#outline-black);
 
@@ -106,6 +106,10 @@
 
 		&--primary {
 			stroke: var(--color-primary);
+		}
+
+		&--animated {
+			animation: FiringArc__dash 1s linear infinite;
 		}
 	}
 
