@@ -24,7 +24,7 @@
 				raised
 				:severity="settings.lockPan ? 'danger' : 'secondary'"
 				@pointerdown.stop="settings.lockPan = !settings.lockPan"
-				v-prime-tooltip.left="'Lock pan'"
+				title="Lock pan"
 			>
 				<DragIcon />
 			</PrimeButton>
@@ -34,7 +34,7 @@
 				raised
 				:severity="settings.lockRotate ? 'danger' : 'secondary'"
 				@pointerdown.stop="settings.lockRotate = !settings.lockRotate"
-				v-prime-tooltip.left="'Lock rotation'"
+				title="Lock rotation"
 			>
 				<RotateIcon />
 			</PrimeButton>
@@ -44,27 +44,13 @@
 				raised
 				:severity="settings.lockZoom ? 'danger' : 'secondary'"
 				@pointerdown.stop="settings.lockZoom = !settings.lockZoom"
-				v-prime-tooltip.left="'Lock zoom'"
+				title="Lock zoom"
 			>
 				<ZoomIcon />
 			</PrimeButton>
 		</div>
 
-		<div class="Hud__debug-info">
-			<div>
-				cursor: x{{ Math.round(resolvedCursor.x) }}m y{{
-					Math.round(resolvedCursor.y)
-				}}m
-			</div>
-			<div>
-				position: x{{ Math.round(position.x) }}m y{{ Math.round(position.y) }}m
-			</div>
-			<div>
-				rotation:
-				{{ wrapDegrees(artillery.viewport.value.rotation).toFixed(1) }}°
-			</div>
-			<div>zoom: {{ Math.round(artillery.viewport.value.zoom * 100) }}%</div>
-		</div>
+		<DebugInfo />
 
 		<UnitSettings
 			:unit-id="artillery.selectedUnit.value || undefined"
@@ -153,27 +139,17 @@
 			flex: 1 0 0;
 		}
 	}
-
-	.Hud__debug-info {
-		position: fixed;
-		bottom: 1em;
-		left: 1em;
-
-		user-select: none;
-		filter: url(#outline-black);
-	}
 </style>
 
 <script setup lang="ts">
 	import PrimeButton from 'primevue/button';
-	import vPrimeTooltip from 'primevue/tooltip';
-	import { computed, ref, watch } from 'vue';
-	import { wrapDegrees } from '@packages/data/dist/artillery/angle';
+	import { ref, watch } from 'vue';
 	import CompassIcon from '@packages/frontend-libs/dist/icons/CompassIcon.vue';
 	import DragIcon from '@packages/frontend-libs/dist/icons/DragIcon.vue';
 	// import RotateIcon from '@packages/frontend-libs/dist/icons/RotateIcon.vue';
 	import ZoomIcon from '@packages/frontend-libs/dist/icons/ZoomIcon.vue';
 	import { useScopePerSetEntry } from '@packages/frontend-libs/dist/scope';
+	import DebugInfo from '@/components/OverlayHud/DebugInfo.vue';
 	import Dock from '@/components/OverlayHud/Dock.vue';
 	import FiringSolution from '@/components/OverlayHud/FiringSolution.vue';
 	import UnitSettings from '@/components/OverlayHud/UnitSettings.vue';
@@ -182,16 +158,6 @@
 	import { artillery } from '@/lib/globals';
 	import { settings } from '@/lib/settings';
 import { provideUnitSettingsOpen } from '@/contexts/unit-settings-open';
-
-	const resolvedCursor = computed(() => {
-		return artillery.viewport.value.toWorldPosition(artillery.cursor.value);
-	});
-
-	const position = computed(() =>
-		artillery.viewport.value
-			.toWorldOffset(artillery.viewport.value.position)
-			.scale(-1)
-	);
 
 	const onCompassClicked = async () => {
 		await artillery.viewport.value.withSmoothing(async () => {
