@@ -36,6 +36,5 @@
 
 	const onEscape = (event: KeyboardEvent) => {
 		(event.target as HTMLElement).blur();
-		artillery.checkWindowFocus();
 	};
 </script>

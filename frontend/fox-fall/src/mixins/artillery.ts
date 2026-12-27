@@ -618,10 +618,13 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		} else if (event.key === 'y' && event.ctrlKey) {
 			event.preventDefault();
 			sharedState.redo();
-		} else if (event.key === 'Escape' && !overlayOpen.value) {
-			checkWindowFocus();
 		}
 	});
+
+	const returnFocusOnEscape = (event: KeyboardEvent) => {
+		if (event.key === 'Escape') checkWindowFocus();
+	};
+	useEventListener('keydown', returnFocusOnEscape, { capture: true });
 
 	window.electronApi?.onKeyboardShortcutPressed((command) =>
 		withHandlingAsync(async () => {
