@@ -23,7 +23,7 @@
 					v-for="(hex, x) in row"
 					:key="x"
 				>
-					<img class="HexMap__hex-image" v-if="hex && hexAssets" :src="hexAssets[hex]" />
+					<img class="HexMap__hex-image" v-if="hex && hexImages" :src="hexImages[hex]" />
 					<div
 						class="HexMap__hex-label"
 						v-show="showLabels"
@@ -101,19 +101,26 @@
 		font-size: 36px;
 		font-weight: bold;
 		color: #fff;
-		filter: url(#outline-black);
+		-webkit-text-stroke: 4px black;
+		paint-order: stroke fill;
 	}
 </style>
 
 <script setup lang="ts">
 	import { HEX_SIZE } from '@packages/data/dist/artillery/map';
 	import { computed, shallowRef, watch } from "vue";
-	import { HEX_MAPS, MapSource } from "@/assets/images/hex-maps";
+	import {
+		HEX_MAPS,
+		MapSource,
+		SMALL_HEX_MAPS,
+		SMALL_HEX_MAP_WIDTH,
+	} from "@/assets/images/hex-maps";
 	import { Hex, HEX_POSITIONS } from "@packages/data/dist/hex-map";
 	import { injectViewport } from '@/viewport/viewport';
 
 	const MIN_VISIBLE_HEXES_FOR_LABELS = 1.5;
 	const LARGEST_LABEL_SCALE_FITTING_HEX = 5.5;
+	const MAX_SMALL_IMAGE_STRETCH = 1.25;
 
 	const viewport = injectViewport();
 
@@ -133,12 +140,25 @@
 			mapSource?: MapSource;
 		}>();
 
-	const hexAssets = shallowRef<Record<Hex, string> | null>(null);
+	type HexImages = Record<Hex, string>;
+	const hexAssets = shallowRef<{ full: HexImages; small: HexImages } | null>(null);
 
 	watch(() => props.mapSource, async (newMapSource) => {
-		const newAssets = await (newMapSource && HEX_MAPS[newMapSource] || HEX_MAPS[MapSource.Vanilla])();
+		const [full, small] = await Promise.all([
+			(newMapSource && HEX_MAPS[newMapSource] || HEX_MAPS[MapSource.Vanilla])(),
+			(newMapSource && SMALL_HEX_MAPS[newMapSource] || SMALL_HEX_MAPS[MapSource.Vanilla])(),
+		]);
 		if (newMapSource === props.mapSource) {
-			hexAssets.value = newAssets;
+			hexAssets.value = { full, small };
 		}
 	}, { immediate: true });
+
+	const useSmallImages = computed(() => {
+		const hexScreenWidth =
+			HEX_SIZE.width * viewport.value.resolvedZoom * window.devicePixelRatio;
+		return hexScreenWidth <= SMALL_HEX_MAP_WIDTH * MAX_SMALL_IMAGE_STRETCH;
+	});
+	const hexImages = computed(() =>
+		useSmallImages.value ? hexAssets.value?.small : hexAssets.value?.full
+	);
 </script>

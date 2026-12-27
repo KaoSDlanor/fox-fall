@@ -14,7 +14,8 @@
     "build:nocache": "turbo run build:nocache --concurrency=1",
     "build:full": "turbo run build --force --concurrency=1",
     "dev": "turbo run dev",
-    "serve": "turbo run serve"
+    "serve": "turbo run serve",
+    "optimize-hex-maps": "yarn workspace @packages/frontend-libs optimize-hex-maps"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^0.44.1",
