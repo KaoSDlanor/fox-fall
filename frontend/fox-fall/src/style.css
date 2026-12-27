@@ -9,11 +9,14 @@
 	-moz-osx-font-smoothing: grayscale;
 	-webkit-text-size-adjust: 100%;
 
-	--color-primary: #ededed;
-	--color-primary-contrast: #242424;
+	--color-primary: var(--p-surface-50);
+	--color-primary-contrast: var(--p-surface-900);
 
-	--color-selected: #6900cc;
-	--p-inputtext-focus-border-color: var(--color-selected) !important;
+	--color-selected: var(--p-primary-color);
+	--color-panel: var(--p-content-background);
+	--color-field: var(--p-surface-800);
+	--color-line: var(--p-content-border-color);
+	--color-muted: var(--p-text-muted-color);
 
 	--border-color_darker: rgb(109, 109, 109);
 	--border-color_lighter: rgb(146, 146, 146);
@@ -38,6 +41,10 @@ button {
 }
 button.p-button {
 	font-size: inherit;
+
+	.icon {
+		color: inherit;
+	}
 }
 button:hover {
 	border-color: var(--color-selected);

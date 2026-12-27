@@ -38,7 +38,8 @@
 </template>
 
 <style lang="scss">
-	@use '@/styles/mixins/border' as border;
+	@use '@/styles/constants' as constants;
+	@use '@/styles/mixins/surface' as surface;
 
 	.FoxText__container {
 		display: flex;
@@ -46,19 +47,16 @@
 		align-items: center;
 		cursor: text;
 
-		@include border.border-gradient();
-		border-radius: 0.25em;
+		@include surface.field();
 
 		&:hover {
-			@include border.border-gradient-hovered();
+			@include surface.field-hovered();
 		}
 
 		&:focus,
 		&:focus-within {
-			@include border.border-gradient-focused();
-			outline: none;
+			@include surface.field-focused();
 		}
-		@include border.border-gradient-transition();
 	}
 
 	.FoxText__icons {
@@ -75,13 +73,17 @@
 		}
 
 		> .pi {
-			font-size: 1.25em;
+			color: constants.$muted;
+			font-size: 1.1em;
 		}
 	}
 
 	.FoxText__input {
 		background: transparent;
-		padding: 0.5em 0.75em;
+		color: inherit;
+		font-family: inherit;
+		font-variant-numeric: tabular-nums;
+		padding: 0.35em 0.6em;
 		margin: 0;
 		border: none;
 		outline: none;

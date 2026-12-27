@@ -15,6 +15,7 @@ const { artillery, interfaceVisibility, serverConnection, syncedRoom } = runGlob
 	const interfaceVisibility = ref({
 		syncSettings: false,
 		settings: false,
+		firingSolutionWhenClosed: true,
 	});
 
 	const serverConnection = useServerConnection();

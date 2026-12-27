@@ -4,20 +4,22 @@
 	:visible="(visible && artillery.overlayOpen.value) || pinned"
 	@update:visible="visible = $event"
 	v-model:pinned="pinned"
+	:default-position-override="{ top: 50, left: 50, centerX: true, centerY: true }"
 	>
 		<template #header>Sync</template>
 		<div class="Sync__settings">
 			<div class="Sync__settings__item">
-				<label>Server address:</label>
+				<label>Server address</label>
 				<FoxText type="addressInput" v-model="connectionDetails.serverAddress" autofocus />
 			</div>
 			<div class="Sync__settings__item">
-				<label>Sync code:</label>
+				<label>Sync code</label>
 				<FoxText ref="codeInput" v-model="connectionDetails.code" />
 			</div>
 			<PrimeButton
 				class="Sync__settings__button"
 				label="Connect"
+				:disabled="!canConnect"
 				@click.stop="connect()"
 			/>
 		</div>
@@ -33,9 +35,13 @@
 .Sync__settings {
 	display: grid;
 	grid-template-columns: max-content 1fr;
-	gap: 1rem;
-	padding: 1rem;
+	gap: 0.5em 0.9em;
+	padding: 0.8em;
 	align-items: center;
+
+	label:first-child {
+		color: var(--color-muted);
+	}
 }
 
 .Sync__settings__item {
@@ -73,7 +79,15 @@ const connectionDetails = ref(
 	getConnectionDetails() ?? { code: '', serverAddress: '' }
 );
 
+const canConnect = computed(
+	() =>
+		connectionDetails.value.serverAddress.trim() !== '' &&
+		connectionDetails.value.code.trim() !== ''
+);
+
 const connect = () => {
+	if (!canConnect.value) return;
+
 	const newUrl = new URL(window.location.href);
 	newUrl.searchParams.set(
 		'serverAddress',

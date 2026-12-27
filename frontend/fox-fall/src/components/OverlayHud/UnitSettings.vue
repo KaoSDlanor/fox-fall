@@ -35,6 +35,7 @@
 			<PrimeButton
 				v-if="!props.isBaseUnit && unit?.parentId != null"
 				class="FoxDialog__header-action"
+				variant="text"
 				severity="secondary"
 				@pointerdown.stop="hideDetails = !hideDetails"
 				:title="hideDetails ? 'Show details' : 'Hide details'"
@@ -50,6 +51,7 @@
 			<PrimeButton
 				v-else-if="unit != null && !separatedUnits.has(unit.id)"
 				class="FoxDialog__header-action"
+				variant="text"
 				severity="secondary"
 				@pointerdown.stop.prevent="separatedUnits.add(unit.id)"
 				title="Open dedicated unit settings"
@@ -62,7 +64,7 @@
 				<div class="UnitSettings__table">
 					<template v-if="!hideDetails || !parent">
 						<div class="UnitSettings__row">
-							<span>Type:</span>
+							<span>Type</span>
 							<FoxSelect
 								class="UnitSettings__select"
 								:model-value="unit.type"
@@ -85,7 +87,7 @@
 								class="UnitSettings__row"
 								v-if="unit.type === UnitType.Artillery"
 							>
-								<span>Ammunition:</span>
+								<span>Ammunition</span>
 								<AmmoSelect
 									class="UnitSettings__select"
 									:model-value="unit.ammunition"
@@ -121,7 +123,7 @@
 								class="UnitSettings__row"
 								v-if="unit.type === UnitType.Artillery"
 							>
-								<span>Platform:</span>
+								<span>Platform</span>
 								<PlatformSelect
 									class="UnitSettings__select"
 									:ammo-type="unit.ammunition"
@@ -143,7 +145,7 @@
 								class="UnitSettings__row"
 								v-if="unit.type === UnitType.Spotter"
 							>
-								<span>Spotting type:</span>
+								<span>Spotting type</span>
 								<FoxSelect
 									class="UnitSettings__select"
 									enable-search
@@ -164,7 +166,7 @@
 								</FoxSelect>
 							</div>
 							<div class="UnitSettings__row">
-								<span>Sighted from:</span>
+								<span>Sighted from</span>
 								<SelectOneUnit
 									:key="props.unitId"
 									class="UnitSettings__select"
@@ -182,7 +184,7 @@
 							</div>
 						</template>
 						<div class="UnitSettings__row">
-							<label>Name:</label>
+							<label>Name</label>
 							<FoxText
 								:readonly="props.readonly"
 								:model-value="unit.label ?? ''"
@@ -252,7 +254,7 @@
 					</template>
 					<template v-if="parent">
 						<div class="UnitSettings__row">
-							<span>Distance:</span>
+							<span>Distance</span>
 							<DistanceInput
 								ref="distanceInput"
 								autofocus
@@ -270,7 +272,7 @@
 							/>
 						</div>
 						<div class="UnitSettings__row">
-							<span>Azimuth:</span>
+							<span>Azimuth</span>
 							<DirectionInput
 								ref="azimuthInput"
 								:model-value="
@@ -295,7 +297,7 @@
 					</template>
 					<template v-if="settings.showXYOffsets">
 						<div class="UnitSettings__row">
-							<span>X:</span>
+							<span>X</span>
 							<DistanceInput
 								:model-value="
 									Vector.fromAngularVector(unit.vector).x * spottingDirection
@@ -314,7 +316,7 @@
 							/>
 						</div>
 						<div class="UnitSettings__row">
-							<span>Y:</span>
+							<span>Y</span>
 							<DistanceInput
 								:model-value="
 									Vector.fromAngularVector(unit.vector).y * spottingDirection
@@ -334,6 +336,18 @@
 						</div>
 					</template>
 				</div>
+				<PrimeButton
+					v-if="unit.type === UnitType.LandingZone && !hideDetails"
+					class="UnitSettings__update-wind"
+					@click.stop="
+						artillery.sharedState.produceUpdate(() =>
+							withHandling(() => submitWind())
+						)
+					"
+				>
+					<WindIcon />
+					Update wind
+				</PrimeButton>
 				<div class="UnitSettings__actions" v-if="!hideDetails">
 					<PrimeButton
 						class="UnitSettings__action"
@@ -345,6 +359,7 @@
 								})
 							)
 						"
+						variant="text"
 						:severity="unit.canDrag ? 'success' : 'danger'"
 						title="Can drag"
 					>
@@ -357,6 +372,7 @@
 								? artillery.pinnedUnits.value.delete(unit.id)
 								: artillery.pinnedUnits.value.add(unit.id)
 						"
+						variant="text"
 						severity="secondary"
 						title="Pin"
 					>
@@ -376,26 +392,11 @@
 								withHandling(() => artillery.removeUnit(unit!.id))
 							)
 						"
+						variant="text"
 						severity="danger"
 						title="Delete"
 					>
 						<TrashIcon />
-					</PrimeButton>
-				</div>
-				<div
-					class="UnitSettings__actions"
-					v-if="unit.type === UnitType.LandingZone && !hideDetails"
-				>
-					<PrimeButton
-						class="UnitSettings__action"
-						@click.stop="
-							artillery.sharedState.produceUpdate(() =>
-								withHandling(() => submitWind())
-							)
-						"
-						title="Update wind"
-					>
-						<WindIcon />
 					</PrimeButton>
 				</div>
 			</template>
@@ -455,8 +456,8 @@
 		flex-direction: column;
 		align-items: stretch;
 
-		padding: 1em;
-		gap: 0.5em;
+		padding: 0.6em 0.8em;
+		gap: 0.6em;
 
 		input {
 			font-size: inherit;
@@ -468,9 +469,7 @@
 			grid-auto-rows: min-content;
 			align-items: center;
 
-			gap: 0.5em;
-
-			text-align: end;
+			gap: 0.35em 0.9em;
 
 			.UnitSettings__row {
 				grid-column: 1 / -1;
@@ -479,49 +478,35 @@
 				grid-template-columns: subgrid;
 				grid-template-rows: subgrid;
 				align-items: inherit;
+
+				> :first-child {
+					color: var(--color-muted);
+				}
 			}
 
 			.UnitSettings__span {
 				grid-column: 1 / -1;
 				text-align: center;
 			}
+		}
 
-			.UnitSettings__select {
-				text-align: initial;
-			}
+		.UnitSettings__update-wind {
+			padding: 0.4em;
 		}
 
 		.UnitSettings__actions {
 			display: flex;
 			flex-direction: row;
 			flex-wrap: wrap;
-			font-size: 125%;
+			justify-content: flex-end;
 
-			gap: 0.5em;
+			margin: 0 -0.4em -0.3em;
+			padding-top: 0.3em;
+			border-top: 1px solid var(--color-line);
 
 			.UnitSettings__action {
-				flex: 1 0 auto;
-
-				display: flex;
-				flex-direction: row;
-				align-items: center;
-				justify-content: center;
-				padding: 0.75em;
-
-				color: inherit;
-				font-size: inherit;
-
-				&.UnitSettings__action-inverted {
-					background: white;
-					color: black;
-				}
-
-				.Unit__icon {
-					width: 1em;
-					height: 1em;
-					background: currentColor;
-					mask: var(--icon-url) no-repeat center;
-				}
+				padding: 0.45em;
+				font-size: 1.1em;
 			}
 		}
 	}

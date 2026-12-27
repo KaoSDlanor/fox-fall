@@ -88,30 +88,6 @@
 						<feMergeNode in="SourceGraphic" />
 					</feMerge>
 				</filter>
-				<filter id="outline-white">
-					<feMorphology
-						in="SourceGraphic"
-						result="DILATED"
-						operator="dilate"
-						radius="2"
-					/>
-					<feColorMatrix
-						in="DILATED"
-						result="OUTLINED"
-						type="matrix"
-						values="
-						1 1 1 0 0
-						1 1 1 0 0
-						1 1 1 0 0
-						0 0 0 1 0
-					"
-					/>
-
-					<feMerge>
-						<feMergeNode in="OUTLINED" />
-						<feMergeNode in="SourceGraphic" />
-					</feMerge>
-				</filter>
 				<filter id="outline-black-inset">
 					<feFlood flood-color="black" result="inside-color" />
 					<feComposite in2="SourceAlpha" operator="in" result="inside-stroke" />

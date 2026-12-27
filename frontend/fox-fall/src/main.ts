@@ -1,13 +1,13 @@
 import { addErrorHandler } from '@packages/frontend-libs/dist/error';
 import '@packages/frontend-libs/dist/frontend-libs.css';
 import { fixRounding } from '@packages/polyfills';
-import Aura from '@primeuix/themes/aura';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import 'primeicons/primeicons.css';
 import PrimeVue from 'primevue/config';
 import './style.css';
 import App from '@/App.vue';
+import { theme } from '@/lib/theme';
 
 fixRounding();
 
@@ -25,7 +25,7 @@ const app = createApp(App);
 app.use(pinia);
 app.use(PrimeVue, {
 	theme: {
-		preset: Aura,
+		preset: theme,
 		options: {
 			darkModeSelector: ':root',
 		},

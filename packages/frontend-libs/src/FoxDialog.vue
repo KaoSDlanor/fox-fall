@@ -5,8 +5,7 @@
 			class="FoxDialog__container"
 			:class="{
 				'FoxDialog__container-rolled-up': rolledUp,
-				'FoxDialog__container-move-mode': moveMode,
-				'FoxDialog__container-moving': moving != null,
+				'FoxDialog__container-moving': drag != null,
 				'FoxDialog__container-visible': resolvedVisibility,
 				MouseCapture: pinned || focusedRecently,
 			}"
@@ -15,15 +14,13 @@
 			@pointerdown.stop="containerElement.focus()"
 			@contextmenu.stop
 			@wheel.stop
-			@pointerup.stop.prevent="onPointerUp"
-			@pointermove="onPointerMove"
+			@pointerup.stop.prevent
+			@pointermove="onDragMove"
+			@lostpointercapture="drag = null"
 			@keydown.stop="onKeyDown"
 			tabindex="-1"
 		>
-			<h1
-				class="FoxDialog__header"
-				@pointerdown="(event) => onPointerDown(event, { x: -1, y: -1 })"
-			>
+			<h1 class="FoxDialog__header" @pointerdown.stop.prevent="onDragStart">
 				<slot name="header" />
 				<span
 					class="FoxDialog__header-actions"
@@ -32,20 +29,12 @@
 				>
 					<slot name="header-actions" />
 					<PrimeButton
-						v-if="!props.disablePin"
-						class="FoxDialog__header-action"
-						:severity="pinned ? 'success' : 'secondary'"
-						@pointerdown="pinned = !pinned"
-						:title="pinned ? 'Unpin' : 'Pin (show while overlay is closed)'"
-					>
-						<i class="pi pi-thumbtack" />
-					</PrimeButton>
-					<PrimeButton
 						v-if="!props.disableRollUp"
-						:disabled="moveMode"
 						class="FoxDialog__header-action"
+						:class="{ 'FoxDialog__header-action--persistent': rolledUp }"
+						variant="text"
 						severity="secondary"
-						@pointerdown.prevent="!moveMode && (rolledUp = !rolledUp)"
+						@pointerdown.prevent="rolledUp = !rolledUp"
 						:title="rolledUp ? 'Roll down' : 'Roll up (only show the title bar, hide the content)'"
 					>
 						<i
@@ -58,17 +47,30 @@
 					</PrimeButton>
 					<PrimeButton
 						v-if="!props.disableMove"
-						:disabled="rolledUp"
 						class="FoxDialog__header-action"
-						:severity="moveMode ? 'success' : 'secondary'"
-						@pointerdown="!rolledUp && (moveMode = !moveMode)"
+						:class="{ 'FoxDialog__header-action--persistent': anchorMenuOpen }"
+						variant="text"
+						:severity="lockedAnchor ? undefined : 'secondary'"
+						:popovertarget="anchorMenuId"
 						title="Anchor position"
 					>
 						<AnchorIcon />
 					</PrimeButton>
 					<PrimeButton
-						v-if="!pinned && !props.disableClose"
+						v-if="!props.disablePin"
 						class="FoxDialog__header-action"
+						:class="{ 'FoxDialog__header-action--persistent': pinned }"
+						variant="text"
+						:severity="pinned ? undefined : 'secondary'"
+						@pointerdown="pinned = !pinned"
+						:title="pinned ? 'Unpin' : 'Pin (show while overlay is closed)'"
+					>
+						<i class="pi pi-thumbtack" />
+					</PrimeButton>
+					<PrimeButton
+						v-if="!pinned && !props.disableClose"
+						class="FoxDialog__header-action FoxDialog__header-action--persistent"
+						variant="text"
 						severity="secondary"
 						@pointerdown.stop="visible = false"
 						title="Close"
@@ -80,74 +82,29 @@
 			<div class="FoxDialog__body">
 				<slot />
 			</div>
-			<div class="FoxDialog__move-zones" v-if="moveMode">
-				<template v-for="y in 3">
-					<PrimeButton
-						v-for="x in 3"
-						class="FoxDialog__move-zone"
-						:class="{
-							'FoxDialog__move-zone--active': moveZoneActive(x - 2, y - 2),
-						}"
-						:severity="moveZoneActive(x - 2, y - 2) ? 'success' : 'secondary'"
-						@pointerdown="
-							onPointerDown($event, { x: x - 2, y: y - 2 } as SnapPosition)
-						"
-						:title="
-							x === 1 && y === 1
-								? 'Anchor top left'
-								: x === 2 && y === 1
-									? 'Anchor top center'
-									: x === 3 && y === 1
-										? 'Anchor top right'
-										: x === 1 && y === 2
-											? 'Anchor center left'
-											: x === 2 && y === 2
-												? 'Anchor center'
-												: x === 3 && y === 2
-													? 'Anchor center right'
-													: x === 1 && y === 3
-														? 'Anchor bottom left'
-														: x === 2 && y === 3
-															? 'Anchor bottom center'
-															: x === 3 && y === 3
-																? 'Anchor bottom right'
-																: undefined
-						"
-					>
-						<i
-							class="pi"
-							:class="
-								x === 1 && y === 1
-									? 'pi-arrow-up-left'
-									: x === 2 && y === 1
-										? 'pi-arrow-up'
-										: x === 3 && y === 1
-											? 'pi-arrow-up-right'
-											: x === 1 && y === 2
-												? 'pi-arrow-left'
-												: x === 2 && y === 2
-													? 'pi-arrow-up-right-and-arrow-down-left-from-center'
-													: x === 3 && y === 2
-														? 'pi-arrow-right'
-														: x === 1 && y === 3
-															? 'pi-arrow-down-left'
-															: x === 2 && y === 3
-																? 'pi-arrow-down'
-																: x === 3 && y === 3
-																	? 'pi-arrow-down-right'
-																	: undefined
-							"
-						/>
-					</PrimeButton>
-				</template>
-			</div>
+			<AnchorMenu
+				class="MouseCapture"
+				v-if="!props.disableMove"
+				ref="anchorMenu"
+				:id="anchorMenuId"
+				:anchor="getAnchor(position)"
+				:locked="lockedAnchor != null"
+				:resettable="positionOverride != null"
+				@select="moveTo(containerElement.getBoundingClientRect(), $event)"
+				@reset="resetPosition"
+				@toggle="anchorMenuOpen = $event.newState === 'open'"
+			/>
+			<AnchorIndicator
+				v-if="drag?.moved || anchorMenuOpen"
+				:anchor="getAnchor(position)"
+			/>
 		</div>
 	</Teleport>
 </template>
 
 <style lang="scss">
 	@use "@/styles/constants" as constants;
-	@use "@/styles/mixins/border" as border;
+	@use "@/styles/mixins/surface" as surface;
 
 	.FoxDialog__container {
 		position: fixed;
@@ -160,18 +117,15 @@
 
 		font-size: calc(0.7em);
 
-		@include border.border-gradient();
+		color: var(--color-primary);
+		border-radius: 0.35em;
+		@include surface.floating-panel();
+
 		&:focus,
 		&:focus-within {
-			@include border.border-gradient-focused();
+			border-color: color-mix(in srgb, constants.$accent 40%, constants.$line);
 			outline: none;
 		}
-		&:hover {
-			@include border.border-gradient-hovered();
-		}
-		--_background: 100% 75% / 200% 200% no-repeat
-			radial-gradient(canvas, #{constants.$dark}) !important;
-		border-radius: 1.25em;
 
 		&.FoxDialog__container-moving {
 			cursor: grabbing !important;
@@ -211,69 +165,54 @@
 		align-items: center;
 		justify-content: space-between;
 
-		@include border.border-gradient();
-
-		border-width: 0 !important;
-		border-bottom-width: calc(0.125em / 2) !important;
-		border-top-left-radius: inherit;
-		border-top-right-radius: inherit;
+		border-bottom: 1px solid constants.$line;
 
 		margin: 0;
-		padding: 0.5em;
+		padding: 0.35em 0.4em 0.35em 0.8em;
+		min-height: 2.6em;
 		gap: 0.5em;
 		cursor: grab;
 
-		font-size: 1.3em;
+		font-size: 1em;
+		font-weight: 600;
 		user-select: none;
-	}
-
-	.FoxDialog__container:focus .FoxDialog__header,
-	.FoxDialog__container:focus-within .FoxDialog__header {
-		@include border.border-gradient-focused();
-		outline: none;
-	}
-	.FoxDialog__container:hover .FoxDialog__header {
-		@include border.border-gradient-hovered();
 	}
 
 	.FoxDialog__header-actions {
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		gap: 0.5em;
 		cursor: pointer;
+	}
 
-		.FoxDialog__header-action {
+	.FoxDialog__header-action {
+		font-size: inherit;
+		--p-button-padding-x: 0.4em;
+		--p-button-padding-y: 0.4em;
+		.pi,
+		.icon {
 			font-size: inherit;
-			--p-button-padding-x: 0.5em;
-			--p-button-padding-y: 0.5em;
-			.pi,
-			.icon {
-				font-size: inherit;
+		}
+
+		@media (hover: hover) {
+			.FoxDialog__container:not(:hover)
+				.FoxDialog__header-actions:not(:focus-within)
+				&:not(.FoxDialog__header-action--persistent) {
+				opacity: 0;
 			}
 		}
 	}
 
 	.FoxDialog__container-rolled-up:not(:has(.FoxDialog__body:focus-within)) {
 		.FoxDialog__header {
-			border-bottom-width: 0 !important;
-			border-bottom-left-radius: inherit;
-			border-bottom-right-radius: inherit;
+			border-bottom-width: 0;
 		}
 
-		.FoxDialog__body,
-		.FoxDialog__move-zones {
-			opacity: 0;
-			pointer-events: none;
-			height: 0;
-		}
-	}
-
-	.FoxDialog__container-move-mode {
 		.FoxDialog__body {
 			opacity: 0;
 			pointer-events: none;
 			height: 0;
+			overflow: hidden;
 		}
 	}
 
@@ -284,26 +223,6 @@
 		grid-template-columns: auto;
 		align-items: inherit;
 		overflow: auto;
-	}
-
-	.FoxDialog__move-zones {
-		min-width: 15em;
-		min-height: 15em;
-		aspect-ratio: 1;
-
-		display: grid;
-		grid-template-rows: repeat(3, minmax(0, 1fr));
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 2em;
-		padding: 0;
-	}
-
-	.FoxDialog__move-zone {
-		cursor: grab !important;
-
-		&--active {
-			background-color: constants.$selected_foreground;
-		}
 	}
 </style>
 
@@ -317,18 +236,20 @@
 		useWindowSize,
 	} from "@vueuse/core";
 	import PrimeButton from "primevue/button";
-	import { computed, CSSProperties, ref, shallowRef, watch } from "vue";
+	import { computed, CSSProperties, ref, shallowRef, useId, watch } from "vue";
 	import { uiDisabled } from "@/globals/ui-disabled";
 	import AnchorIcon from "@/icons/AnchorIcon.vue";
+	import AnchorIndicator from "./dialog/AnchorIndicator.vue";
+	import AnchorMenu from "./dialog/AnchorMenu.vue";
+	import {
+		getAnchor,
+		getPosition,
+		type Anchor,
+		type PositionOverride,
+		type Rect,
+	} from "./dialog/position";
 
-	export type PositionOverride = {
-		top?: number;
-		left?: number;
-		bottom?: number;
-		right?: number;
-		centerX?: boolean;
-		centerY?: boolean;
-	};
+	export type { PositionOverride };
 
 	const props = defineProps<{
 		persistPositionId?: string;
@@ -346,7 +267,6 @@
 	const containerElement = shallowRef<HTMLDivElement>(null!);
 	const visible = defineModel("visible", { type: Boolean, required: true });
 	const pinned = defineModel("pinned", { type: Boolean });
-	const moveMode = defineModel("moveMode", { type: Boolean });
 	const rolledUp = defineModel("rolledUp", { type: Boolean });
 
 	const bounds = useElementBounding(containerElement);
@@ -378,20 +298,18 @@
 	const resolvedVisibility = computed(() => {
 		if (uiDisabled.value) return false;
 		return (
-			pinned.value ||
-			moving.value != null ||
-			focusedRecently.value ||
-			(visible.value)
+			drag.value != null || focusedRecently.value || visible.value
 		);
 	});
 
 	const position = computed(() => {
-		return positionOverride.value ?? props.defaultPositionOverride;
+		return positionOverride.value ?? props.defaultPositionOverride ?? {};
 	});
+	const lockedAnchor = computed(() =>
+		position.value.anchorLocked ? getAnchor(position.value) : undefined
+	);
 
 	const containerStyle = computed(() => {
-		if (position.value == null) return {};
-
 		const output: CSSProperties = {};
 
 		const margin = "0.5em";
@@ -417,26 +335,12 @@
 		return output;
 	});
 
-	type SnapPosition = { x: number; y: number };
-
-	type MovingData = {
-		startPosition: {
-			top: number;
-			left: number;
-			bottom: number;
-			right: number;
-		};
-		startSize: {
-			width: number;
-			height: number;
-		};
-		startEvent: PointerEvent;
-		snapPosition: SnapPosition;
-	};
-	const moving = ref<null | MovingData>(null);
+	const anchorMenu = shallowRef<InstanceType<typeof AnchorMenu> | null>(null);
+	const anchorMenuId = useId();
+	const anchorMenuOpen = ref(false);
 
 	const onKeyDown = (event: KeyboardEvent) => {
-		if (event.key === "Escape") {
+		if (event.key === "Escape" && !anchorMenuOpen.value) {
 			(
 				containerElement.value!.querySelector(":focus") as HTMLElement
 			)?.blur();
@@ -449,157 +353,70 @@
 
 	useEventListener("keydown", onKeyDown);
 
-	const onPointerDown = (event: PointerEvent, snapPosition: SnapPosition) => {
-		event.stopPropagation();
-		event.preventDefault();
-		containerElement.value!.focus();
-		containerElement.value!.setPointerCapture(event.pointerId);
-		const bounding = containerElement.value!.getBoundingClientRect();
-		moving.value = {
-			startPosition: {
-				top: (bounding.top * 100) / windowSize.height.value,
-				left: (bounding.left * 100) / windowSize.width.value,
-				bottom:
-					((windowSize.height.value - bounding.bottom) * 100) /
-					windowSize.height.value,
-				right:
-					((windowSize.width.value - bounding.right) * 100) /
-					windowSize.width.value,
-			},
-			startSize: {
-				width: (bounding.width * 100) / windowSize.width.value,
-				height: (bounding.height * 100) / windowSize.height.value,
-			},
-			startEvent: event,
-			snapPosition,
+	const storageKey = computed(
+		() =>
+			props.persistPositionId &&
+			`fox-dialog-position-${props.persistPositionId}`
+	);
+
+	const moveTo = (rect: Rect, lockedAnchor?: Anchor) => {
+		const newPosition = getPosition(
+			rect,
+			{ width: windowSize.width.value, height: windowSize.height.value },
+			lockedAnchor
+		);
+		positionOverride.value = newPosition;
+		if (storageKey.value) {
+			localStorage.setItem(storageKey.value, JSON.stringify(newPosition));
+		}
+	};
+
+	const resetPosition = () => {
+		positionOverride.value = undefined;
+		if (storageKey.value) localStorage.removeItem(storageKey.value);
+	};
+
+	type Drag = {
+		pointerX: number;
+		pointerY: number;
+		rect: DOMRect;
+		moved: boolean;
+	};
+	const drag = ref<Drag | null>(null);
+
+	const onDragStart = (event: PointerEvent) => {
+		containerElement.value.focus();
+		containerElement.value.setPointerCapture(event.pointerId);
+		drag.value = {
+			pointerX: event.clientX,
+			pointerY: event.clientY,
+			rect: containerElement.value.getBoundingClientRect(),
+			moved: false,
 		};
-
-		// onPointerMove(event);
 	};
 
-	const onPointerUp = (event: PointerEvent) => {
-		if (!moving.value) return;
-		event.stopPropagation();
-		event.preventDefault();
-		containerElement.value!.releasePointerCapture(event.pointerId);
-		moving.value = null;
-		moveMode.value = false;
-	};
-
-	const onPointerMove = (event: PointerEvent) => {
-		if (!moving.value) return;
+	const onDragMove = (event: PointerEvent) => {
+		if (drag.value == null) return;
 		event.stopPropagation();
 		event.preventDefault();
 
-		const computedStyle = getComputedStyle(containerElement.value!);
-		const newPositionOverride: typeof positionOverride.value = {
-			top: undefined,
-			left: undefined,
-			bottom: undefined,
-			right: undefined,
-			centerX: undefined,
-			centerY: undefined,
-		};
-		if (moving.value.snapPosition.y === -1) {
-			const marginTop = Number(computedStyle.marginTop.replace("px", "")) || 0;
+		const offsetX = event.clientX - drag.value.pointerX;
+		const offsetY = event.clientY - drag.value.pointerY;
+		if (!drag.value.moved && offsetX === 0 && offsetY === 0) return;
+		drag.value.moved = true;
 
-			newPositionOverride.top =
-				(event.clientY * 100) / windowSize.height.value -
-				(moving.value.startEvent.clientY * 100) / windowSize.height.value +
-				moving.value.startPosition.top -
-				(marginTop * 100) / windowSize.height.value;
-		}
-		if (moving.value.snapPosition.y === 0) {
-			const marginTop = Number(computedStyle.marginTop.replace("px", "")) || 0;
-
-			newPositionOverride.top =
-				(event.clientY * 100) / windowSize.height.value -
-				(moving.value.startEvent.clientY * 100) / windowSize.height.value +
-				moving.value.startPosition.top -
-				(marginTop * 100) / windowSize.height.value +
-				moving.value.startSize.height / 2;
-			newPositionOverride.centerY = true;
-		}
-		if (moving.value.snapPosition.y === 1) {
-			const marginBottom =
-				Number(computedStyle.marginBottom.replace("px", "")) || 0;
-
-			newPositionOverride.bottom =
-				(moving.value.startEvent.clientY * 100) / windowSize.height.value -
-				(event.clientY * 100) / windowSize.height.value +
-				moving.value.startPosition.bottom -
-				(marginBottom * 100) / windowSize.height.value;
-		}
-
-		if (moving.value.snapPosition.x === -1) {
-			const marginLeft =
-				Number(computedStyle.marginLeft.replace("px", "")) || 0;
-
-			newPositionOverride.left =
-				(event.clientX * 100) / windowSize.width.value -
-				(moving.value.startEvent.clientX * 100) / windowSize.width.value +
-				moving.value.startPosition.left -
-				(marginLeft * 100) / windowSize.width.value;
-		}
-		if (moving.value.snapPosition.x === 0) {
-			const marginLeft =
-				Number(computedStyle.marginLeft.replace("px", "")) || 0;
-
-			newPositionOverride.left =
-				(event.clientX * 100) / windowSize.width.value -
-				(moving.value.startEvent.clientX * 100) / windowSize.width.value +
-				moving.value.startPosition.left -
-				(marginLeft * 100) / windowSize.width.value +
-				moving.value.startSize.width / 2;
-			newPositionOverride.centerX = true;
-		}
-		if (moving.value.snapPosition.x === 1) {
-			const marginRight =
-				Number(computedStyle.marginRight.replace("px", "")) || 0;
-
-			newPositionOverride.right =
-				(moving.value.startEvent.clientX * 100) / windowSize.width.value -
-				(event.clientX * 100) / windowSize.width.value +
-				moving.value.startPosition.right -
-				(marginRight * 100) / windowSize.width.value;
-			newPositionOverride.centerX = false;
-		}
-
-		if (props.persistPositionId) {
-			localStorage.setItem(
-				`fox-dialog-position-${props.persistPositionId}`,
-				JSON.stringify(newPositionOverride)
-			);
-		}
-		positionOverride.value = newPositionOverride;
-	};
-
-	const moveZoneActive = (x: number, y: number) => {
-		if (position.value == null) return false;
-
-		const xMatched =
-			(x === -1 && position.value.left != null && !position.value.centerX) ||
-			(x === 0 && position.value.centerX) ||
-			(x === 1 && position.value.right != null && !position.value.centerX);
-
-		if (!xMatched) return false;
-
-		const yMatched =
-			(y === -1 && position.value.top != null && !position.value.centerY) ||
-			(y === 0 && position.value.centerY) ||
-			(y === 1 && position.value.bottom != null && !position.value.centerY);
-		if (!yMatched) return false;
-
-		return true;
+		const { left, top, width, height } = drag.value.rect;
+		moveTo(
+			{ left: left + offsetX, top: top + offsetY, width, height },
+			lockedAnchor.value
+		);
 	};
 
 	watch(
-		() => [props.persistPositionId, pinned.value, visible.value],
+		() => [storageKey.value, pinned.value, visible.value],
 		() => {
-			if (props.persistPositionId) {
-				const savedPosition = localStorage.getItem(
-					`fox-dialog-position-${props.persistPositionId}`
-				);
+			if (storageKey.value) {
+				const savedPosition = localStorage.getItem(storageKey.value);
 				if (savedPosition) {
 					positionOverride.value = JSON.parse(savedPosition);
 				}
@@ -612,5 +429,9 @@
 		if (!value) {
 			emit("dialog-blur");
 		}
+	});
+
+	watch(resolvedVisibility, (value) => {
+		if (!value) anchorMenu.value?.close();
 	});
 </script>

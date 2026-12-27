@@ -1,16 +1,19 @@
 <template>
 	<div class="Hud__container" :style="{ 'z-index': LAYER.HUD }">
-		<div class="Hud__banner" v-if="artillery.unitSelector.value != null">
-			{{
-				artillery.unitSelector.value.prompt ?? 'Click on a unit to select it'
-			}}
+		<div class="Hud__top">
+			<BackdropTabs />
+			<div class="Hud__banner" v-if="artillery.unitSelector.value != null">
+				{{
+					artillery.unitSelector.value.prompt ?? 'Click on a unit to select it'
+				}}
+			</div>
 		</div>
 
 		<div class="Hud__viewport-controls">
 			<PrimeButton
 				class="Dock__button"
-				raised
-				:severity="settings.lockPan ? 'danger' : 'secondary'"
+				:variant="settings.lockPan ? undefined : 'text'"
+				:severity="settings.lockPan ? undefined : 'secondary'"
 				@pointerdown.stop="settings.lockPan = !settings.lockPan"
 				title="Lock pan"
 			>
@@ -29,8 +32,8 @@
 			-->
 			<PrimeButton
 				class="Dock__button"
-				raised
-				:severity="settings.lockZoom ? 'danger' : 'secondary'"
+				:variant="settings.lockZoom ? undefined : 'text'"
+				:severity="settings.lockZoom ? undefined : 'secondary'"
 				@pointerdown.stop="settings.lockZoom = !settings.lockZoom"
 				title="Lock zoom"
 			>
@@ -38,7 +41,7 @@
 			</PrimeButton>
 			<PrimeButton
 				class="Dock__button"
-				raised
+				variant="text"
 				severity="secondary"
 				:disabled="settings.lockPan"
 				@pointerdown.stop="fitUnitsOnScreen()"
@@ -85,16 +88,25 @@
 </template>
 
 <style lang="scss">
+	@use '@packages/frontend-libs/src/styles/mixins/surface' as surface;
+
 	.Hud__container {
 		display: contents;
 	}
 
-	.Hud__banner {
+	.Hud__top {
 		position: fixed;
-		top: 1em;
+		top: 0;
 		left: 50%;
 		transform: translateX(-50%);
 
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5em;
+	}
+
+	.Hud__banner {
 		padding: 1em;
 		border: 1px solid;
 
@@ -110,8 +122,11 @@
 		right: 1em;
 
 		display: flex;
-		gap: 0.5em;
-		filter: url(#outline-black);
+		gap: 0.1rem;
+		padding: 0.2rem;
+
+		border-radius: 0.25rem;
+		@include surface.floating-panel();
 	}
 </style>
 
@@ -122,6 +137,7 @@
 	// import RotateIcon from '@packages/frontend-libs/dist/icons/RotateIcon.vue';
 	import ZoomIcon from '@packages/frontend-libs/dist/icons/ZoomIcon.vue';
 	import { useScopePerSetEntry } from '@packages/frontend-libs/dist/scope';
+	import BackdropTabs from '@/components/OverlayHud/BackdropTabs.vue';
 	import DebugInfo from '@/components/OverlayHud/DebugInfo.vue';
 	import Dock from '@/components/OverlayHud/Dock.vue';
 	import FiringSolution from '@/components/OverlayHud/FiringSolution.vue';

@@ -574,11 +574,11 @@ export function monitorWindowFocusHwnd(
 	hwndList: HWND_Value[],
 	callback: (focused: boolean) => void
 ) {
-	let focusedHwnd: HWND_Value | null = null;
 	let lastFocusedState: boolean | null = null;
 
 	function updateFocusedState() {
-		const isFocusedState = focusedHwnd != null && hwndList.includes(focusedHwnd);
+		const focusedHwnd: HWND_Value = koffi.address(GetForegroundWindow());
+		const isFocusedState = hwndList.includes(focusedHwnd);
 		if (isFocusedState !== lastFocusedState) {
 			lastFocusedState = isFocusedState;
 			callback(isFocusedState);
@@ -590,10 +590,7 @@ export function monitorWindowFocusHwnd(
 		updateFocusedState();
 	}
 
-	const unmonitor = onWindowFocusChange(function onFocusChanged(h) {
-		focusedHwnd = koffi.address(h);
-		updateFocusedState();
-	});
+	const unmonitor = onWindowFocusChange(updateFocusedState);
 
 	return {
 		reset: resetFocusedState,
@@ -649,6 +646,7 @@ export function setWindowAsOverlay(
 
 	const _update = () => {
 		windowMonitor.update();
+		focusMonitor.update();
 
 		if (!lastBackdropPosition || !lastFocusedState) {
 			const overlayPlacement = getWindowPlacement(overlayHwnd);

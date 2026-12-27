@@ -67,7 +67,6 @@
 
 <style lang="scss">
 	@use '@/styles/constants' as constants;
-	@use '@/styles/mixins/border' as border;
 
 	@property --_radial-menu-inner-radius {
 		syntax: '<number>';
@@ -306,15 +305,11 @@
 	.RadialMenu__option-intermediate,
 	.RadialMenu__center-inner {
 		background: 100% 75% / 200% 200% no-repeat
-			radial-gradient(canvas, #{constants.$dark});
+			radial-gradient(constants.$panel, constants.$field);
 	}
 
 	.RadialMenu__option--selected .RadialMenu__option-intermediate {
-		background-image: linear-gradient(
-			to bottom,
-			#{constants.$selected_foreground},
-			#{constants.$dark}
-		);
+		background: color-mix(in srgb, constants.$accent 35%, constants.$panel);
 	}
 
 	.RadialMenu__option-outer:hover {

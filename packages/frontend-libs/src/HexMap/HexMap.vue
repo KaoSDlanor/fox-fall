@@ -4,6 +4,7 @@
 		:style="{
 			'--hex-size': `${HEX_SIZE.width}px`,
 			'--viewport-rotation': `${viewport.rotation}deg`,
+			'--hex-label-scale': labelScale,
 		}"
 	>
 		<div class="HexMap__container">
@@ -25,7 +26,7 @@
 					<img class="HexMap__hex-image" v-if="hex && hexAssets" :src="hexAssets[hex]" />
 					<div
 						class="HexMap__hex-label"
-						v-show="viewport.resolvedZoom <= 0.1"
+						v-show="showLabels"
 					>
 						{{ hex }}
 					</div>
@@ -93,9 +94,11 @@
 		top: 50%;
 		left: 50%;
 		transform-origin: 50% 50%;
-		transform: translate(-50%, -50%) rotate(calc(var(--viewport-rotation) * -1));
+		transform: translate(-50%, -50%) rotate(calc(var(--viewport-rotation) * -1))
+			scale(var(--hex-label-scale));
 		text-align: center;
-		font-size: 12px;
+		white-space: nowrap;
+		font-size: 36px;
 		font-weight: bold;
 		color: #fff;
 		filter: url(#outline-black);
@@ -104,12 +107,27 @@
 
 <script setup lang="ts">
 	import { HEX_SIZE } from '@packages/data/dist/artillery/map';
-	import { shallowRef, watch } from "vue";
+	import { computed, shallowRef, watch } from "vue";
 	import { HEX_MAPS, MapSource } from "@/assets/images/hex-maps";
 	import { Hex, HEX_POSITIONS } from "@packages/data/dist/hex-map";
 	import { injectViewport } from '@/viewport/viewport';
 
+	const MIN_VISIBLE_HEXES_FOR_LABELS = 1.5;
+	const LARGEST_LABEL_SCALE_FITTING_HEX = 5.5;
+
 	const viewport = injectViewport();
+
+	const showLabels = computed(() => {
+		const { viewportSize, resolvedZoom } = viewport.value;
+		const visibleHexes = Math.min(
+			viewportSize.x / (HEX_SIZE.width * resolvedZoom),
+			viewportSize.y / (HEX_SIZE.height * resolvedZoom)
+		);
+		return visibleHexes > MIN_VISIBLE_HEXES_FOR_LABELS;
+	});
+	const labelScale = computed(() =>
+		Math.min(1 / viewport.value.resolvedZoom, LARGEST_LABEL_SCALE_FITTING_HEX)
+	);
 
 	const props = defineProps<{
 			mapSource?: MapSource;

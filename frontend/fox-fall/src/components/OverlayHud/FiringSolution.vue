@@ -1,15 +1,17 @@
 <template>
 	<FoxDialog
 		persist-position-id="firing-solution"
-		:default-position-override="{ top: 0, left: 50, centerX: true }"
+		:default-position-override="defaultPosition"
 		:disable-close="true"
-		:visible="pinned || artillery.overlayOpen.value"
-		v-model:pinned="pinned"
+		v-model:pinned="interfaceVisibility.firingSolutionWhenClosed"
+		:visible="artillery.overlayOpen.value"
 		class="FiringSolution__dialog"
 	>
-		<template #header> Firing Solution: </template>
-		<div class="FiringSolution__information">
-			<div class="FiringSolution__information__span" v-if="artillery.selectedFiringPair.value">
+		<template #header>
+			<span
+				class="FiringSolution__pair"
+				v-if="artillery.selectedFiringPair.value"
+			>
 				<Component
 					:is="
 						getUnitIcon(
@@ -24,7 +26,7 @@
 						artillery.selectedFiringPair.value.artillery
 					)
 				}}
-				->
+				<i class="pi pi-arrow-right" />
 				<Component
 					:is="
 						getUnitIcon(
@@ -39,69 +41,24 @@
 						artillery.selectedFiringPair.value.target
 					)
 				}}
-			</div>
-			<div class="FiringSolution__information__item">
-				<label>Rounded Distance:</label>
-				<DistanceInput
-					:class="{
-						'FiringSolution__distance--invalid':
-							specs != null &&
-							(specs.MAX_RANGE <
-								(artillery.selectedFiringVectorWithRounding.value?.distance ?? 0) ||
-								specs.MIN_RANGE >
-									(artillery.selectedFiringVectorWithRounding.value?.distance ?? 0)),
-					}"
-					disabled
-					:model-value="artillery.selectedFiringVectorWithRounding.value?.distance ?? 0"
-				/>
-			</div>
-			<div class="FiringSolution__information__item">
-				<label>Distance:</label>
-				<DistanceInput
-					ref="distanceInput"
-					:class="{
-						'FiringSolution__distance--invalid':
-							specs != null &&
-							(specs.MAX_RANGE <
-								(artillery.selectedFiringVector.value?.distance ?? 0) ||
-								specs.MIN_RANGE >
-									(artillery.selectedFiringVector.value?.distance ?? 0)),
-					}"
-					:model-value="artillery.selectedFiringVector.value?.distance ?? 0"
-					@update:model-value="
-						artillery.sharedState.produceUpdate(() =>
-							withHandling(() => {
-								artillery.selectedFiringVector.value = Vector.fromAngularVector(
-									{
-										distance: $event,
-										azimuth: artillery.selectedFiringVector.value?.azimuth ?? 0,
-									}
-								);
-							})
-						)
-					"
-				/>
-			</div>
-			<div class="FiringSolution__information__item">
-				<label>Azimuth:</label>
-				<DirectionInput
-					ref="azimuthInput"
-					:model-value="artillery.selectedFiringVector.value?.azimuth ?? 0"
-					@update:model-value="
-						artillery.sharedState.produceUpdate(() =>
-							withHandling(() => {
-								artillery.selectedFiringVector.value = Vector.fromAngularVector(
-									{
-										distance:
-											artillery.selectedFiringVector.value?.distance ?? 0,
-										azimuth: $event,
-									}
-								);
-							})
-						)
-					"
-				/>
-			</div>
+			</span>
+			<template v-else>Firing solution</template>
+		</template>
+		<div class="FiringSolution__information">
+			<FiringSolutionInputs
+				class="FiringSolution__inputs"
+				distance-label="Rounded distance"
+			/>
+			<span
+				class="FiringSolution__exact"
+				:class="{
+					'FiringSolution__exact--invalid':
+						!artillery.isFiringSolutionInRange.value,
+				}"
+			>
+				Exact
+				{{ formatDistance(artillery.selectedFiringVector.value?.distance ?? 0) }}
+			</span>
 		</div>
 	</FoxDialog>
 </template>
@@ -112,63 +69,49 @@
 		right: auto;
 	}
 
-	.FiringSolution__information {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: 0.5em;
-		padding: 0.5em;
+	.FiringSolution__pair {
+		display: flex;
+		flex-direction: row;
 		align-items: center;
+		gap: 0.4em;
+
+		.pi {
+			color: var(--color-muted);
+			font-size: 0.8em;
+		}
 	}
 
-	.FiringSolution__information__item {
-		grid-column: auto / span 2;
-		display: grid;
-		grid-template-columns: subgrid;
-		align-items: inherit;
+	.FiringSolution__information {
+		padding: 0.6em 0.8em;
 	}
 
-	.FiringSolution__information__span {
-		grid-column: auto / span 2;
+	.FiringSolution__inputs {
+		font-size: 2em;
 	}
 
-	.FiringSolution__information__item__angle-input {
-		margin: 0 !important;
-	}
+	.FiringSolution__exact {
+		color: var(--color-muted);
 
-	.FiringSolution__distance--invalid {
-		--_border-color_1: red;
+		&--invalid {
+			color: var(--p-red-400);
+		}
 	}
 </style>
 
 <script setup lang="ts">
-	import { computed, shallowRef } from 'vue';
-	import { Vector } from '@packages/data/dist/artillery/vector';
-	import { withHandling } from '@packages/frontend-libs/dist/error';
+	import { useWindowSize } from '@vueuse/core';
+	import { computed } from 'vue';
 	import FoxDialog from '@packages/frontend-libs/dist/FoxDialog.vue';
-	import DirectionInput from '@packages/frontend-libs/dist/inputs/DirectionInput/DirectionInput.vue';
-	import DistanceInput from '@packages/frontend-libs/dist/inputs/DistanceInput.vue';
-	import { artillery } from '@/lib/globals';
-	import { getUnitIcon, getUnitLabel, getUnitSpecs } from '@/lib/unit';
-	import { useFieldGroup } from '@/mixins/form';
+	import FiringSolutionInputs from '@/components/inputs/FiringSolutionInputs.vue';
+	import { formatDistance } from '@/lib/format';
+	import { artillery, interfaceVisibility } from '@/lib/globals';
+	import { getUnitIcon, getUnitLabel } from '@/lib/unit';
+	import { useToggleButtonStore } from '@/stores/toggle-button';
 
-	const distanceInput = shallowRef<InstanceType<typeof DistanceInput>>(null!);
-	const azimuthInput = shallowRef<InstanceType<typeof DirectionInput>>(null!);
-
-	const pinned = shallowRef(true);
-
-	const specs = computed(() => {
-		const artilleryId = artillery.selectedFiringPair.value?.artillery;
-		if (artilleryId == null) return null;
-		return getUnitSpecs(
-			artillery.sharedState.currentState.value.unitMap,
-			artilleryId
-		);
-	});
-
-	useFieldGroup({
-		inputs: computed(() => [distanceInput.value, azimuthInput.value]),
-		onLastSubmit() {
-			artillery.checkWindowFocus();
-		},
-	});
+	const toggleButtonStore = useToggleButtonStore();
+	const windowSize = useWindowSize();
+	const defaultPosition = computed(() => ({
+		bottom: 0,
+		right: (toggleButtonStore.sizeX * 100) / windowSize.width.value,
+	}));
 </script>

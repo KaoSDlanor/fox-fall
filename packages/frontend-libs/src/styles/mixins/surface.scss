@@ -1,0 +1,27 @@
+@use '../constants' as constants;
+
+@mixin panel() {
+	background: constants.$panel;
+	border: 1px solid constants.$line;
+}
+
+@mixin floating-panel() {
+	@include panel();
+	box-shadow: constants.$floating_shadow;
+}
+
+@mixin field() {
+	background: constants.$field;
+	border: 1px solid transparent;
+	border-radius: 0.2em;
+	transition: border-color 0.1s ease-in-out;
+}
+
+@mixin field-hovered() {
+	border-color: constants.$line;
+}
+
+@mixin field-focused() {
+	border-color: constants.$accent;
+	outline: none;
+}

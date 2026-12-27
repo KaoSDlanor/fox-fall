@@ -13,7 +13,7 @@
 		<template #header>Wind</template>
 		<div class="Wind__information">
 			<div class="Wind__information__item">
-				<label>Direction:</label>
+				<label>Direction</label>
 				<DirectionInput
 					ref="directionInput"
 					:model-value="artillery.sharedState.currentState.value.wind.azimuth"
@@ -30,7 +30,7 @@
 				/>
 			</div>
 			<div class="Wind__information__item">
-				<label>Tier:</label>
+				<label>Tier</label>
 				<NumberInput
 					ref="tierInput"
 					:model-value="artillery.sharedState.currentState.value.wind.distance"
@@ -48,7 +48,7 @@
 				class="Wind__information__item"
 				v-if="windMultiplier && settings.showWindMeters"
 			>
-				<label>Distance:</label>
+				<label>Distance</label>
 				<DistanceInput
 					:model-value="
 						artillery.sharedState.currentState.value.wind.distance *
@@ -68,6 +68,7 @@
 			<PrimeButton
 				v-if="artillery.overlayOpen.value"
 				class="Wind__information__button"
+				variant="text"
 				severity="secondary"
 				label="Clear wind"
 				@pointerdown.stop="artillery.resetWind()"
@@ -85,9 +86,13 @@
 	.Wind__information {
 		display: grid;
 		grid-template-columns: max-content 1fr;
-		gap: 0.5em;
-		padding: 0.5em;
+		gap: 0.35em 0.9em;
+		padding: 0.6em 0.8em;
 		align-items: center;
+
+		label:first-child {
+			color: var(--color-muted);
+		}
 	}
 
 	.Wind__information__item {
@@ -103,6 +108,9 @@
 
 	.Wind__information__button {
 		grid-column: auto / span 2;
+		justify-self: end;
+		--p-button-padding-x: 0.4em;
+		--p-button-padding-y: 0.1em;
 	}
 </style>
 

@@ -393,13 +393,27 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 
 	const selectedFiringVectorWithRounding = computed({
 		get() {
-			if (selectedFiringPair.value == null || selectedFiringVector.value == null) return;
-			const specs = getUnitSpecs(sharedState.currentState.value.unitMap, selectedFiringPair.value.artillery);
-			if (specs == null || !specs.RANGE_INCREMENT) return selectedFiringVector.value;
+			if (
+				selectedFiringPair.value == null ||
+				selectedFiringVector.value == null
+			)
+				return;
+			const specs = getUnitSpecs(
+				sharedState.currentState.value.unitMap,
+				selectedFiringPair.value.artillery
+			);
+			if (specs == null || !specs.RANGE_INCREMENT)
+				return selectedFiringVector.value;
 
 			return Vector.fromAngularVector({
 				azimuth: selectedFiringVector.value.azimuth,
-				distance: Math.round((selectedFiringVector.value.distance - specs.MIN_RANGE) / specs.RANGE_INCREMENT) * specs.RANGE_INCREMENT + specs.MIN_RANGE,
+				distance:
+					Math.round(
+						(selectedFiringVector.value.distance - specs.MIN_RANGE) /
+							specs.RANGE_INCREMENT
+					) *
+						specs.RANGE_INCREMENT +
+					specs.MIN_RANGE,
 			});
 		},
 		set(value: Vector) {
@@ -407,14 +421,38 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		},
 	});
 
+	const isFiringSolutionInRange = computed(() => {
+		if (
+			selectedFiringPair.value == null ||
+			selectedFiringVector.value == null ||
+			selectedFiringVectorWithRounding.value == null
+		)
+			return true;
+
+		const specs = getUnitSpecs(
+			sharedState.currentState.value.unitMap,
+			selectedFiringPair.value.artillery
+		);
+		if (specs == null) return true;
+
+		return (
+			selectedFiringVectorWithRounding.value.distance >= specs.MIN_RANGE &&
+			selectedFiringVectorWithRounding.value.distance <= specs.MAX_RANGE
+		);
+	});
+
 	const overrideFiringSolution = () => {
 		if (selectedFiringPair.value == null) {
 			throw new Error('No firing pair found');
 		}
 
-		const firingSolutionInput = document.querySelector(
-			'.FiringSolution__information__item input:not(:disabled)'
-		) as HTMLInputElement | null;
+		const pinnedInput = document.querySelector<HTMLInputElement>(
+			'.OverlayFiringSolution__container input'
+		);
+		const dialogInput = document.querySelector<HTMLInputElement>(
+			'.FiringSolution__dialog input'
+		);
+		const firingSolutionInput = pinnedInput ?? dialogInput;
 
 		if (firingSolutionInput == null) {
 			throw new Error('Failed to find firing solution input');
@@ -646,6 +684,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		selectedFiringPair,
 		selectedFiringVector,
 		selectedFiringVectorWithRounding,
+		isFiringSolutionInRange,
 		containerElement,
 		viewport,
 		viewportControl,

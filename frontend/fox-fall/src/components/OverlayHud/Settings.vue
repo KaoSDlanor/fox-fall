@@ -40,21 +40,6 @@
 								@update:model-value="saveSettings"
 							/>
 						</div>
-						<div class="Settings__row">
-							<label>Backdrop mode</label>
-							<FoxSelect
-								:options="
-									new Map(
-										Object.keys(BackdropMode).map((backdropMode) => [
-											BackdropMode[backdropMode as keyof typeof BackdropMode],
-											{ label: backdropMode },
-										])
-									)
-								"
-								v-model="settings.backdropMode"
-								@update:model-value="saveSettings"
-							/>
-						</div>
 						<div
 							class="Settings__row"
 							v-if="settings.backdropMode === BackdropMode.Map"
@@ -302,14 +287,10 @@
 
 <style lang="scss">
 	.Settings__dialog {
-		min-width: 25vw;
 		bottom: auto;
 
-		&:not(.FoxDialog__container-rolled-up) {
-			min-height: 80vh;
-		}
 		.p-tabpanels {
-			flex-grow: 1;
+			min-height: 18em;
 		}
 	}
 
@@ -317,13 +298,18 @@
 		display: grid;
 		grid-template-columns: max-content 1fr;
 		grid-auto-rows: auto;
-		gap: 1em;
+		gap: 0.55em 1.6em;
 	}
 
 	.Settings__row {
 		grid-column: auto / span 2;
 		display: grid;
 		grid-template-columns: subgrid;
+		align-items: center;
+
+		> label:first-child {
+			color: var(--color-muted);
+		}
 	}
 </style>
 

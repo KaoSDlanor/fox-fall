@@ -81,11 +81,11 @@
 		&.Unit__highlighted {
 			.Unit__border {
 				outline-color: var(--color-selected);
+				outline-width: 0.4em;
 			}
 
 			.Unit__label {
 				color: var(--color-selected);
-				filter: url(#outline-white);
 				font-weight: bold;
 			}
 		}

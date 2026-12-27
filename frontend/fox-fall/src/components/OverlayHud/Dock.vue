@@ -3,8 +3,9 @@
 		<template #item="{ item }">
 			<PrimeButton
 				v-if="isItem(item)"
+				:key="item.key"
 				class="Dock__button"
-				raised
+				:variant="item.filled ? undefined : 'text'"
 				:severity="item.severity"
 				:disabled="item.disabled"
 				@click.stop="
@@ -47,10 +48,26 @@
 </template>
 
 <style lang="scss">
+	@use '@packages/frontend-libs/src/styles/constants' as constants;
+
+	.p-dock-list-container {
+		box-shadow: constants.$floating_shadow;
+	}
+
 	.Dock__button {
-		width: 3rem;
-		height: 3rem;
-		padding: 0;
+		width: 2.3rem;
+		height: 2.3rem;
+		--p-button-padding-x: 0;
+		--p-button-padding-y: 0;
+
+		&.p-button-text.p-button-secondary {
+			color: var(--color-primary);
+		}
+
+		.icon {
+			width: 1.1em;
+			height: 1.1em;
+		}
 
 		> :not(:first-child) {
 			position: absolute;
@@ -107,11 +124,11 @@
 			[
 				...(version ? [`Version: ${version}`, ''] : []),
 				'GETTING STARTED',
-				'1. With the in-game map open, click "Calibrate grid" in the bottom bar. Drag from one corner of a grid square on the map to the opposite corner.',
+				'1. With the in-game map open, choose "Grid" at the top of the screen and click "Calibrate grid" in the bottom bar. Drag from one corner of a grid square on the map to the opposite corner.',
 				`2. Right click your gun's position and choose Artillery, then its shell and model.`,
 				'3. Right click what you want to hit and choose Target.',
 				'4. In the Wind panel, enter your best estimate of the wind: the direction it is blowing towards, and its strength as the Tier.',
-				'5. Aim your gun using the Rounded Distance and Azimuth in the Firing Solution panel.',
+				'5. Aim your gun using the rounded distance and azimuth in the bottom right.',
 				'If you have several guns or targets, select or pin the ones you want to use.',
 				'',
 				'CORRECTING YOUR WIND ESTIMATE',
@@ -136,16 +153,19 @@
 	};
 
 	type Item = {
+		key: string;
 		label: string;
 		icons?: string[];
 		iconComponents?: any[];
 		severity?: string;
+		filled?: boolean;
 		disabled?: boolean;
 		command: () => void;
 	};
 	const isItem = (_item: any): _item is Item => true;
 
 	const calibrateGridItem = computed<Item>(() => ({
+		key: 'calibrate-grid',
 		label: 'Calibrate grid',
 		iconComponents: [GridIcon],
 		severity: 'secondary',
@@ -153,6 +173,7 @@
 	}));
 
 	const readyToFireItem = computed<Item>(() => ({
+		key: 'ready-to-fire',
 		label: 'Ready to fire',
 		icons: [
 			`pi ${artillery.sharedState.currentState.value.readyToFire ? 'pi-play-circle' : 'pi-pause-circle'}`,
@@ -160,6 +181,7 @@
 		severity: artillery.sharedState.currentState.value.readyToFire
 			? 'success'
 			: 'danger',
+		filled: true,
 		command: () => {
 			artillery.sharedState.currentState.value.readyToFire =
 				!artillery.sharedState.currentState.value.readyToFire;
@@ -170,6 +192,7 @@
 	const screenshotItem = computed<Item>(() => {
 		const hasScreenshot = !!artillery.viewportControl.screenShot.value;
 		return {
+			key: 'screenshot',
 			label: hasScreenshot ? 'Clear screenshot' : 'Take screenshot',
 			icons: hasScreenshot ? ['pi pi-camera', 'pi pi-times'] : ['pi pi-camera'],
 			severity: hasScreenshot ? 'danger' : 'secondary',
@@ -188,9 +211,14 @@
 			serverConnection.connectionState.value === ServerConnectionState.connected
 	);
 	const connectedItem = computed<Item>(() => ({
+		key: 'sync',
 		label: isConnected.value ? 'Connected' : 'Disconnected',
 		icons: ['pi pi-sync'],
-		severity: isConnected.value ? 'success' : 'danger',
+		severity: isConnected.value
+			? 'success'
+			: settings.value.sync
+				? 'danger'
+				: 'secondary',
 		command: () =>
 			(interfaceVisibility.value.syncSettings =
 				!interfaceVisibility.value.syncSettings),
@@ -200,6 +228,7 @@
 		const output = [
 			readyToFireItem.value,
 			{
+				key: 'settings',
 				label: 'Settings',
 				icons: ['pi pi-cog'],
 				severity: 'secondary',
@@ -209,6 +238,7 @@
 			},
 			connectedItem.value,
 			{
+				key: 'help',
 				label: 'Help',
 				icons: ['pi pi-question-circle'],
 				severity: 'secondary',

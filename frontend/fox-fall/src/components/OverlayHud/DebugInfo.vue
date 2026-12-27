@@ -19,9 +19,10 @@
 <style lang="scss">
 	.Hud__debug-info {
 		position: fixed;
-		bottom: 1em;
-		left: 1em;
+		top: 1.4em;
+		left: 1.4em;
 
+		font-size: 0.7em;
 		user-select: none;
 		filter: url(#outline-black);
 	}

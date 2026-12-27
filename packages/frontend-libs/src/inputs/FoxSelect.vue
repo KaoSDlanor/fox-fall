@@ -132,32 +132,29 @@
 
 <style lang="scss">
 	@use "@/styles/constants" as constants;
-	@use "@/styles/mixins/border" as border;
+	@use "@/styles/mixins/surface" as surface;
 
 	.FoxSelect__container {
 		position: relative;
 		display: grid;
 		grid-template-columns: 1fr auto;
 		align-items: center;
-		padding: 0.5em 0.75em;
+		padding: 0.35em 0.6em;
 		gap: 0.5em;
 
 		color: var(--color-primary);
 
-		border-radius: 0.25em;
 		user-select: none;
 		cursor: pointer;
 
-		@include border.border-gradient();
+		@include surface.field();
 		&:hover {
-			@include border.border-gradient-hovered();
+			@include surface.field-hovered();
 		}
 		&.FoxSelect__container--open,
 		&:focus {
-			@include border.border-gradient-focused();
-			outline: none;
+			@include surface.field-focused();
 		}
-		@include border.border-gradient-transition();
 	}
 
 	.FoxSelect__label,
@@ -176,7 +173,7 @@
 	}
 
 	.FoxSelect__placeholder {
-		color: grey;
+		color: constants.$muted;
 	}
 
 	.FoxSelect__icons {
@@ -185,7 +182,8 @@
 		gap: 0.5em;
 
 		> .pi {
-			font-size: 1.25em;
+			color: constants.$muted;
+			font-size: 1.1em;
 		}
 	}
 
@@ -208,8 +206,7 @@
 			top span-left;
 		margin: 0;
 		padding: 0;
-		border: none;
-		background: canvas;
+		@include surface.floating-panel();
 		overflow: auto;
 
 		/* display: flex; */
@@ -218,7 +215,7 @@
 		margin: 0;
 		padding: 0.125em;
 		gap: 0.125em;
-		border-radius: 0.25em;
+		border-radius: 0.2em;
 
 		transition: transform 0.1s ease-in-out;
 		transition-behavior: allow-discrete;
@@ -235,35 +232,25 @@
 
 		.FoxSelect__option:hover,
 		.FoxSelect__option.FoxSelect__option--focused {
-			@include border.border-gradient-focused();
+			background: constants.$field;
 			outline: none;
-			--_background: linear-gradient(#{constants.$dark});
-		}
-
-		.FoxSelect__option:hover {
-			@include border.border-gradient-hovered();
 		}
 
 		&:hover .FoxSelect__option.FoxSelect__option--focused:not(:hover) {
-			--_background: linear-gradient(canvas);
+			background: none;
 		}
 	}
 
 	.FoxSelect__option {
 		border-radius: inherit;
-		padding: 0.5em 0.75em;
+		padding: 0.4em 0.6em;
 		cursor: pointer;
 
 		color: var(--color-primary);
-		--_background: linear-gradient(canvas);
 
-		@include border.border-gradient();
-		/*
 		&.FoxSelect__option--selected {
-			@include border.border-gradient-focused();
+			font-weight: 600;
 		}
-		*/
-		@include border.border-gradient-transition();
 	}
 </style>
 

@@ -1,40 +1,50 @@
 <template>
 	<div
-		ref="containerElement"
 		class="OverlayToggle__container MouseCapture"
 		:style="{ '--_scale': settings.toggleButtonScale }"
-		@pointerdown.prevent="executeToggle"
 	>
-		<button
-			v-if="overlayActive"
-			class="OverlayToggle__button"
-			:style="{ gridArea: 'toggle' }"
-		>
-			<ShellIcon class="OverlayToggle__icon" />
-		</button>
+		<OverlayFiringSolution
+			v-if="
+				overlayActive &&
+				!overlayOpen &&
+				interfaceVisibility.firingSolutionWhenClosed
+			"
+		/>
+		<div ref="buttonAreaElement" class="OverlayToggle__button-area">
+			<button
+				v-if="overlayActive"
+				class="OverlayToggle__button"
+				@pointerdown.prevent="executeToggle"
+			>
+				<ShellIcon class="OverlayToggle__icon" />
+			</button>
+		</div>
 	</div>
 </template>
 
 <style lang="scss">
+	@use '@packages/frontend-libs/src/styles/mixins/surface' as surface;
+
 	.OverlayToggle__container {
 		--_scale: 1;
 
 		position: fixed;
-		bottom: 0.5em;
-		right: 0.5em;
+		bottom: 0;
+		right: 0;
 
-		display: grid;
-		grid-template-columns: repeat(2, auto);
-		grid-template-rows: repeat(2, auto);
-		grid-template-areas:
-			'wind     wind'
-			'tooltip  toggle';
-		gap: 0.5em;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
 
-		cursor: pointer;
+		pointer-events: none;
 		user-select: none;
 
 		--button-size: round(calc(3rem * var(--_scale)), 1px);
+	}
+
+	.OverlayToggle__button-area {
+		display: flex;
+		padding: 0.5em;
 	}
 
 	.OverlayToggle__button {
@@ -42,9 +52,10 @@
 		width: var(--button-size);
 		height: var(--button-size);
 		padding: 0;
-		background: var(--p-button-secondary-background);
-		border: 1px solid var(--p-button-secondary-color);
-		border-radius: calc(0.15 * var(--button-size));
+		@include surface.panel();
+		border-radius: calc(0.08 * var(--button-size));
+		cursor: pointer;
+		pointer-events: auto;
 	}
 
 	.OverlayToggle__icon {
@@ -58,13 +69,15 @@
 
 <script setup lang="ts">
 	import ShellIcon from '@packages/frontend-libs/dist/icons/artillery/shell/300mm.vue';
+	import OverlayFiringSolution from './OverlayFiringSolution.vue';
 	import { isOverlay } from '@/lib/constants';
+	import { interfaceVisibility } from '@/lib/globals';
 	import { settings } from '@/lib/settings';
 	import { useToggleButtonStore } from '@/stores/toggle-button';
 	import { useElementBounding } from '@vueuse/core';
 	import { ref, watchEffect } from 'vue';
 
-	const containerElement = ref<HTMLButtonElement | null>(null);
+	const buttonAreaElement = ref<HTMLDivElement | null>(null);
 	const overlayOpen = defineModel('overlayOpen', {
 		type: Boolean,
 		required: true,
@@ -88,7 +101,7 @@
 		overlayOpen.value = true;
 	}
 
-	const bounding = useElementBounding(containerElement);
+	const bounding = useElementBounding(buttonAreaElement);
 	watchEffect(() => {
 		toggleButtonStore.setSize(bounding.width.value, bounding.height.value);
 	});
