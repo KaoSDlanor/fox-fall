@@ -487,8 +487,6 @@ export function monitorWindowClientRect(
 
 	const unmonitor = onWindowPositionChange(onPositionUpdated);
 
-	Promise.resolve().then(attachToExistingWindow);
-
 	return {
 		// Events can miss a window closing (it is still measurable while being destroyed) or appearing (its title may be set late)
 		update: function updateMonitoredWindow() {
@@ -674,9 +672,7 @@ export function setWindowAsOverlay(
 			WINDOW_POSITION_FLAGS.SWP_NOACTIVATE |
 				WINDOW_POSITION_FLAGS.SWP_SHOWWINDOW
 		);
-		if (!success) {
-			reset();
-		} else {
+		if (success) {
 			overlayWindow.setAlwaysOnTop(true, "screen-saver");
 			events.emit("positionChanged");
 		}
