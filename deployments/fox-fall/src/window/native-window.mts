@@ -34,6 +34,28 @@ type HWND = HWND_Pointer | HWND_Value;
 const GetForegroundWindow = user32.func("GetForegroundWindow", "void*", []);
 const SetForegroundWindow = user32.func("SetForegroundWindow", "bool", ["void*"]);
 
+const INPUT_MOUSE = 0;
+
+const MOUSEINPUT = koffi.struct("MOUSEINPUT", {
+	dx: "int32",
+	dy: "int32",
+	mouseData: "uint32",
+	dwFlags: "uint32",
+	time: "uint32",
+	dwExtraInfo: "uintptr_t",
+});
+
+const INPUT = koffi.struct("INPUT", {
+	type: "uint32",
+	mi: MOUSEINPUT,
+});
+
+const SendInput = user32.func("SendInput", "uint32", [
+	"uint32", // cInputs
+	koffi.pointer(INPUT), // pInputs
+	"int32", // cbSize
+]);
+
 const GA_ROOTOWNER = 3;
 
 const GetAncestor = user32.func("GetAncestor", "void*", [
@@ -646,6 +668,11 @@ export function getHasFocusedWindow(
 	return titleMatches(title, windowTitle, strictMatch);
 }
 
+function sendEmptyMouseInput() {
+	const mi = { dx: 0, dy: 0, mouseData: 0, dwFlags: 0, time: 0, dwExtraInfo: 0 };
+	SendInput(1, [{ type: INPUT_MOUSE, mi }], koffi.sizeof(INPUT));
+}
+
 export function setForegroundWindow(hwnd: HWND) {
 	return !!SetForegroundWindow(hwnd);
 }
@@ -752,19 +779,19 @@ export function setWindowAsOverlay(
 	};
 
 	function setFocus(target: 'backdrop' | 'overlay') {
-		if (target === 'backdrop') {
-			if (!lastBackdropPosition) return;
-			setForegroundWindow(lastBackdropPosition.hwnd);
-		} else {
-			if (getFocusedRootWindow() === overlayHwnd) return;
+		if (
+			!lastBackdropPosition ||
+			isWindowMinimized(lastBackdropPosition.hwnd)
+		)
+			return;
 
-			// This doesn't work for some reason but using the same function for Foxhole works
-			// setForegroundWindow(overlayHwnd);
+		const hwnd =
+			target === 'backdrop' ? lastBackdropPosition.hwnd : overlayHwnd;
+		if (getFocusedRootWindow() === hwnd) return;
 
-			// overlayWindow.focus(); doesn't work either
-			overlayWindow.minimize();
-			overlayWindow.restore();
-		}
+		// Windows only lets a program change the focus if it caused the last input
+		sendEmptyMouseInput();
+		setForegroundWindow(hwnd);
 	};
 
 	const focusMonitor = monitorWindowFocusHwnd([overlayHwnd], (focused) => {
@@ -805,6 +832,7 @@ export function setWindowAsOverlay(
 		isLinked: function isLinked() { return lastBackdropPosition != null; },
 		events,
 		setFocus,
+		reset,
 		update,
 		destroy: function destroyOverlayMonitor() {
 			windowMonitor.destroy();

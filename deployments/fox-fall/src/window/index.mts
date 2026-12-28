@@ -17,8 +17,12 @@ import packageJson from "../../package.json" with { type: "json" };
 const __dirname = import.meta.dirname;
 const display = screen.getPrimaryDisplay();
 
+const GAME_WINDOW_TITLE = "War";
+const BACKDROP_WINDOW_TITLE = "FoxFall artillery calculator";
+
 let managerWindow: BrowserWindow | null = null;
 let overlayManager: ReturnType<typeof setWindowAsOverlay> | null = null;
+let backdropWindow: BrowserWindow | null = null;
 
 let overlayOpen = false;
 export function toggleOverlay(newState = !overlayOpen) {
@@ -37,6 +41,31 @@ export function toggleOverlay(newState = !overlayOpen) {
 		overlayOpen
 	);
 };
+
+export function openBackdropWindow() {
+	if (backdropWindow != null) {
+		if (backdropWindow.isMinimized()) backdropWindow.restore();
+		backdropWindow.focus();
+		return;
+	}
+
+	backdropWindow = new BrowserWindow({
+		title: BACKDROP_WINDOW_TITLE,
+		icon: path.join(__dirname, "../../icon.ico"),
+		width: 1280,
+		height: 800,
+		backgroundColor: "#4a5040",
+	});
+	backdropWindow.removeMenu();
+	backdropWindow.on("closed", function onBackdropWindowClosed() {
+		backdropWindow = null;
+		toggleOverlay(false);
+		overlayManager?.reset(GAME_WINDOW_TITLE);
+	});
+
+	overlayManager?.reset(BACKDROP_WINDOW_TITLE);
+	toggleOverlay(true);
+}
 
 export async function initialise() {
 	managerWindow = new BrowserWindow({
@@ -129,10 +158,13 @@ export async function initialise() {
 	managerWindow.loadURL(url.href);
 
 	managerWindow.setIgnoreMouseEvents(true, { forward: true });
-	overlayManager = setWindowAsOverlay(managerWindow, "War", true);
+	overlayManager = setWindowAsOverlay(managerWindow, GAME_WINDOW_TITLE, true);
 
 	managerWindow.on("close", function onManagerWindowClose() {
 		app.quit();
+	});
+	managerWindow.on("closed", function onManagerWindowClosed() {
+		managerWindow = null;
 	});
 
 	return {
