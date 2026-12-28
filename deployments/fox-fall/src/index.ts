@@ -27,7 +27,9 @@ const initialise = async () => {
 	const { runUpdate: initialiseUpdates } = await import("./updates.mjs");
 	initialiseUpdates();
 
-	const { initialise: initialiseWindow } = await import("./window/index.mjs");
+	const { initialise: initialiseWindow, openBackdropWindow } = await import(
+		"./window/index.mjs"
+	);
 	const { overlayManager } = await initialiseWindow();
 
 	const tray = new Tray(path.resolve(__dirname, "../icon.ico"));
@@ -40,6 +42,11 @@ const initialise = async () => {
 			type: "checkbox",
 			checked: overlayManager.isLinked(),
 			enabled: false,
+		},
+		{
+			label: "Open without the game",
+			type: "normal",
+			click: () => openBackdropWindow(),
 		},
 		{
 			label: "Quit",
