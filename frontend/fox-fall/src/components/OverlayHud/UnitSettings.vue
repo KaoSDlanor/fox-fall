@@ -339,11 +339,7 @@
 				<PrimeButton
 					v-if="unit.type === UnitType.LandingZone && !hideDetails"
 					class="UnitSettings__update-wind"
-					@click.stop="
-						artillery.sharedState.produceUpdate(() =>
-							withHandling(() => submitWind())
-						)
-					"
+					@click.stop="submitWind()"
 				>
 					<WindIcon />
 					Update wind
@@ -656,34 +652,38 @@
 	);
 
 	const submitWind = () => {
-		if (unit.value == null) return;
-
-		if (unit.value.targetId == null) {
-			unit.value.targetId = Object.values(
-				artillery.sharedState.currentState.value.unitMap
-			).find((unit) => unit.type === UnitType.Target)?.id;
-		}
+		let isWindUpdated = false;
 
 		artillery.sharedState.produceUpdate(() =>
-			withHandling(() =>
-				artillery.editWind(
-					unit.value!.id,
+			withHandling(() => {
+				if (unit.value == null) return;
+
+				if (unit.value.targetId == null) {
+					unit.value.targetId = Object.values(
+						artillery.sharedState.currentState.value.unitMap
+					).find((unit) => unit.type === UnitType.Target)?.id;
+				}
+
+				isWindUpdated = artillery.editWind(
+					unit.value.id,
 					langingZoneFiringSolution.value,
 					!pinned.value
-				)
-			)
+				);
+
+				if (isWindUpdated && unit.value?.targetId != null) {
+					setUnitResolvedVector(
+						artillery.sharedState.currentState.value.unitMap,
+						unit.value.id,
+						getUnitResolvedVector(
+							artillery.sharedState.currentState.value.unitMap,
+							unit.value.targetId
+						)
+					);
+				}
+			})
 		);
 
-		if (unit.value?.targetId != null) {
-			setUnitResolvedVector(
-				artillery.sharedState.currentState.value.unitMap,
-				unit.value.id,
-				getUnitResolvedVector(
-					artillery.sharedState.currentState.value.unitMap,
-					unit.value.targetId
-				)
-			);
-		}
+		return isWindUpdated;
 	};
 
 	watch(
@@ -706,10 +706,7 @@
 	useFieldGroup({
 		inputs: computed(() => [distanceInput.value, azimuthInput.value]),
 		onLastSubmit() {
-			unit.value?.type === UnitType.LandingZone &&
-				artillery.sharedState.produceUpdate(() =>
-					withHandling(() => submitWind())
-				);
+			if (unit.value?.type === UnitType.LandingZone && !submitWind()) return;
 			artillery.checkWindowFocus();
 		},
 	});
@@ -722,10 +719,7 @@
 			].filter((input) => input != null)
 		),
 		onLastSubmit() {
-			artillery.sharedState.produceUpdate(() =>
-				withHandling(() => submitWind())
-			);
-			artillery.checkWindowFocus();
+			if (submitWind()) artillery.checkWindowFocus();
 		},
 	});
 </script>

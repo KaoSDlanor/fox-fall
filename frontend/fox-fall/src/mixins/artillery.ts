@@ -22,6 +22,7 @@ import {
 import { KeyboardCommand } from '@packages/data/dist/keyboard-config';
 import { withHandlingAsync } from '@packages/frontend-libs/dist/error';
 import { Viewport } from '@packages/frontend-libs/dist/viewport/viewport';
+import { formatWind } from '@/lib/format';
 import { settings } from '@/lib/settings';
 import { sharedState } from '@/lib/shared-state';
 import {
@@ -33,6 +34,8 @@ import {
 import { usePrimaryUnitsByType } from './focused-units';
 import { useViewportControl } from './viewport-control';
 import { useUnitSet } from './unit-group';
+
+const SIGNIFICANT_WIND_CHANGE_IN_TIERS = 2;
 
 type ArtilleryOptions = {
 	containerElement?: Ref<HTMLElement | null>;
@@ -479,13 +482,30 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 			throw new Error('No artillery unit with wind specs');
 		}
 	};
+	const confirmWindChange = (newWind: Vector) => {
+		const currentWind = Vector.fromAngularVector(
+			sharedState.currentState.value.wind
+		);
+		const change = currentWind.getRelativeOffset(newWind).distance;
+		if (
+			currentWind.distance === 0 ||
+			change <= SIGNIFICANT_WIND_CHANGE_IN_TIERS
+		) {
+			return true;
+		}
+
+		window.electronApi?.focusOverlay();
+		return confirm(
+			`This would change the wind from ${formatWind(currentWind)} to ${formatWind(newWind)}. Are you sure?`
+		);
+	};
 	const editWind = (
 		unitId: string,
 		firingSolution: Vector,
 		removeUnitAfter: boolean = true
 	) => {
 		const unit = sharedState.currentState.value.unitMap[unitId];
-		if (unit == null) return;
+		if (unit == null) return false;
 		if (unit.type !== UnitType.LandingZone) {
 			throw new Error('Only landing zones can update wind');
 		}
@@ -509,18 +529,21 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 			unit.id
 		);
 
-		sharedState.currentState.value.wind = measureWind(
+		const newWind = measureWind(
 			firingSolution,
 			artilleryPosition.getRelativeOffset(landingPosition),
 			specs,
 			settings.value.windDriftMode
-		).angularVector;
+		);
+		if (!confirmWindChange(newWind)) return false;
+		sharedState.currentState.value.wind = newWind.angularVector;
 
 		if (removeUnitAfter) {
 			removeUnit(unitId);
 		}
 
 		options.onWindUpdated?.();
+		return true;
 	};
 
 	const resetWind = () => {
