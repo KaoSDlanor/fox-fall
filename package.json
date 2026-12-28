@@ -1,9 +1,11 @@
 {
-  "name": "fox-fall",
+  "name": "fox-apps",
   "private": true,
   "version": "0.0.0",
-  "description": "Foxhole artillery calculator",
+  "description": "A collection of apps for the game Foxhole",
   "workspaces": [
+    "frontend/*",
+    "deployments/*",
     "packages/*"
   ],
   "scripts": {
@@ -12,12 +14,14 @@
     "build:nocache": "turbo run build:nocache --concurrency=1",
     "build:full": "turbo run build --force --concurrency=1",
     "dev": "turbo run dev",
-    "serve": "turbo run serve"
+    "serve": "turbo run serve",
+    "optimize-hex-maps": "yarn workspace @packages/frontend-libs optimize-hex-maps"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^0.44.1",
     "@yarnpkg/types": "^4.0.0",
-    "turbo": "^2.0.12"
+    "turbo": "^2.0.12",
+    "typescript": "^5.4.5"
   },
   "engines": {
     "node": ">=22.0.0"

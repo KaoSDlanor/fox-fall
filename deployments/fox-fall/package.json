@@ -1,0 +1,42 @@
+{
+  "name": "fox-fall",
+  "version": "2.6.0",
+  "main": "dist/index.js",
+  "description": "Foxhole artillery overlay",
+  "author": "Daniel Olivier <KaoSDlanor@gmail.com>",
+  "homepage": "https://github.com/KaoSDlanor/fox-fall#readme",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KaoSDlanor/fox-fall.git"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc && rimraf www && node build.js",
+    "start": "electron .",
+    "serve": "yarn run build && yarn run start",
+    "build:nocache": "yarn run build && yarn run make",
+    "package": "electron-forge package",
+    "make": "rimraf out && electron-builder --config build.config.js --publish never"
+  },
+  "dependencies": {
+    "@packages/data": "workspace:*",
+    "@packages/fox-fall-server": "workspace:*",
+    "@packages/keyboard-shortcuts": "workspace:*",
+    "electron-log": "^5.3.2",
+    "electron-updater": "6.3.9",
+    "koffi": "^2.11.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "18.1.1",
+    "@frontend/fox-fall": "workspace:*",
+    "@types/node": "^22.7.4",
+    "babel-plugin-transform-async-to-generator": "^6.24.1",
+    "babel-preset-env": "^1.7.0",
+    "babel-preset-react": "^6.24.1",
+    "electron": "^38.4.0",
+    "electron-builder": "24.6.3",
+    "prettier": "^3.0.3",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.2.2"
+  }
+}

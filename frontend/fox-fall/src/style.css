@@ -1,0 +1,63 @@
+:root {
+	font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+	line-height: 1.5;
+	font-weight: 400;
+
+	font-synthesis: none;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	-webkit-text-size-adjust: 100%;
+
+	--color-primary: var(--p-surface-50);
+	--color-primary-contrast: var(--p-surface-900);
+
+	--color-selected: var(--p-primary-color);
+	--color-panel: var(--p-content-background);
+	--color-field: var(--p-surface-800);
+	--color-line: var(--p-content-border-color);
+	--color-muted: var(--p-text-muted-color);
+
+	--border-color_darker: rgb(109, 109, 109);
+	--border-color_lighter: rgb(146, 146, 146);
+}
+
+body {
+	height: 100vh;
+	width: 100vw;
+	overflow: hidden;
+}
+
+button {
+	border-radius: 8px;
+	border: 1px solid transparent;
+	padding: 0.6em 1.2em;
+	font-size: 1em;
+	font-weight: 500;
+	font-family: inherit;
+	background-color: #1a1a1a;
+	cursor: pointer;
+	transition: border-color 0.25s;
+}
+button.p-button {
+	font-size: inherit;
+
+	.icon {
+		color: inherit;
+	}
+}
+button:hover {
+	border-color: var(--color-selected);
+}
+button:focus-visible {
+	outline: 4px auto -webkit-focus-ring-color;
+}
+
+.icon {
+	color: white;
+	width: 1em;
+	height: 1em;
+	vertical-align: middle;
+	fill: currentColor;
+	overflow: hidden;
+}

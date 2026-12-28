@@ -1,0 +1,46 @@
+{
+  "name": "@packages/frontend-libs",
+  "private": true,
+  "version": "0.0.0",
+  "main": "./dist/index.mjs",
+  "type": "module",
+  "files": [
+    "./dist"
+  ],
+  "scripts": {
+    "build": "rimraf dist && vue-tsc --noEmit && vite build && vue-tsc -p tsconfig.build.json",
+    "optimize-hex-maps": "yarn optimize-hex-map vanilla && yarn optimize-hex-map improved-map-mod-rustard-knight-edit",
+    "optimize-hex-map": "yarn dlx sharp-cli@5.2.0 --input \"../../../fox-fall-map-originals/$0/*.png\" --output \"src/assets/images/hex-maps/$0\" --format png --palette --quality 100 --dither 1 && yarn dlx sharp-cli@5.2.0 --input \"../../../fox-fall-map-originals/$0/*.png\" --output \"src/assets/images/hex-maps/$0/small\" --format webp --quality 90 resize 512"
+  },
+  "author": "Daniel Olivier (KaoSDlanor@gmail.com)",
+  "dependencies": {
+    "@cyhnkckali/vue3-color-picker": "^2.1.5",
+    "@kaosdlanor/kanim": "^1.0.1",
+    "@kaosdlanor/vue-reactivity": "^1.0.2",
+    "@packages/data": "workspace:*",
+    "@packages/foxhole-api": "workspace:*",
+    "@vueuse/core": "^12.2.0",
+    "fast-json-patch": "^3.1.1",
+    "glob": "^13.0.0",
+    "vite-plugin-dts": "^4.5.4",
+    "vue-tsc": "^2.2.0"
+  },
+  "peerDependencies": {
+    "primeicons": "^7.0.0",
+    "primevue": "^4.3.1",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.4",
+    "@vitejs/plugin-vue": "^4.4.0",
+    "prettier": "^3.0.3",
+    "primeicons": "^7.0.0",
+    "primevue": "^4.3.1",
+    "rimraf": "^5.0.7",
+    "sass": "^1.83.0",
+    "typescript": "^5.4.5",
+    "vite": "^6.0.6",
+    "vite-plugin-node-polyfills": "^0.24.0",
+    "vue": "^3.5.13"
+  }
+}

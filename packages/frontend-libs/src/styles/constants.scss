@@ -1,0 +1,21 @@
+$dark: #242424;
+$semidark: rgb(109, 109, 109);
+$medium: rgb(146, 146, 146);
+$semilight: rgb(209, 208, 208);
+$light: #ededed;
+
+$default_foreground: $light;
+$default_background: $dark;
+
+$selected_foreground: #6900cc;
+$selected_background: $dark;
+
+$panel: var(--color-panel, #{$dark});
+$field: var(--color-field, #333333);
+$line: var(--color-line, #{$semidark});
+$muted: var(--color-muted, #{$medium});
+$accent: var(--color-selected, #{$selected_foreground});
+$floating_shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.45);
+
+$border_color_1: $medium;
+$border_color_2: $semidark;
