@@ -34,6 +34,13 @@ type HWND = HWND_Pointer | HWND_Value;
 const GetForegroundWindow = user32.func("GetForegroundWindow", "void*", []);
 const SetForegroundWindow = user32.func("SetForegroundWindow", "bool", ["void*"]);
 
+const GA_ROOTOWNER = 3;
+
+const GetAncestor = user32.func("GetAncestor", "void*", [
+	"void*", // hwnd
+	"uint32", // gaFlags
+]);
+
 const FindWindowW = user32.func("FindWindowW", "void*", [
 	koffi.types.str16, // lpClassName
 	koffi.types.str16, // lpWindowName
@@ -570,6 +577,13 @@ export function monitorWindowFocus(
 	return unmonitor;
 }
 
+function getFocusedRootWindow(): HWND_Value | null {
+	const focusedWindow: HWND | null = GetForegroundWindow();
+	const rootWindow: HWND | null =
+		focusedWindow && GetAncestor(focusedWindow, GA_ROOTOWNER);
+	return rootWindow && koffi.address(rootWindow);
+}
+
 export function monitorWindowFocusHwnd(
 	hwndList: HWND_Value[],
 	callback: (focused: boolean) => void
@@ -577,7 +591,9 @@ export function monitorWindowFocusHwnd(
 	let lastFocusedState: boolean | null = null;
 
 	function updateFocusedState() {
-		const focusedHwnd: HWND_Value = koffi.address(GetForegroundWindow());
+		const focusedHwnd = getFocusedRootWindow();
+		// Nothing is focused for a moment while the focus moves between windows
+		if (focusedHwnd == null) return;
 		const isFocusedState = hwndList.includes(focusedHwnd);
 		if (isFocusedState !== lastFocusedState) {
 			lastFocusedState = isFocusedState;
@@ -656,13 +672,13 @@ export function setWindowAsOverlay(
 			}
 			return;
 		}
-		const { hwnd, position } = lastBackdropPosition;
+		const { position } = lastBackdropPosition;
 
-		// setWindowLongPointer(overlayHWND, -8 /* GWLP_HWNDPARENT */, hwnd);
+		// setWindowLongPointer(overlayHWND, -8 /* GWLP_HWNDPARENT */, lastBackdropPosition.hwnd);
 		ShowWindow(overlayHwnd, WINDOW_SHOW_COMMAND.SW_SHOWNOACTIVATE);
 		const success = setWindowPos(
 			overlayHwnd,
-			hwnd,
+			WINDOW_Z_POSITION.HWND_TOPMOST,
 			position.left,
 			position.top,
 			position.right - position.left,
@@ -671,7 +687,6 @@ export function setWindowAsOverlay(
 				WINDOW_POSITION_FLAGS.SWP_SHOWWINDOW
 		);
 		if (success) {
-			overlayWindow.setAlwaysOnTop(true, "screen-saver");
 			events.emit("positionChanged");
 		}
 	};
@@ -709,6 +724,8 @@ export function setWindowAsOverlay(
 			if (!lastBackdropPosition) return;
 			setForegroundWindow(lastBackdropPosition.hwnd);
 		} else {
+			if (getFocusedRootWindow() === overlayHwnd) return;
+
 			// This doesn't work for some reason but using the same function for Foxhole works
 			// setForegroundWindow(overlayHwnd);
 
@@ -747,6 +764,7 @@ export function setWindowAsOverlay(
 		}
 	);
 
+	overlayWindow.setAlwaysOnTop(true, "screen-saver");
 	overlayWindow.on("focus", update);
 	overlayWindow.on("blur", update);
 	update();
