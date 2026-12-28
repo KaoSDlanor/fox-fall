@@ -7,7 +7,7 @@
 			v-for="rangeFinder in rangeFinders"
 			:key="rangeFinder.unit.id"
 			:position="rangeFinder.position"
-			:wind-offset-per-root-meter="rangeFinder.windOffsetPerRootMeter"
+			:wind-drift="rangeFinder.windDrift"
 			:outer-radius="rangeFinder.specs.MAX_RANGE"
 			:inner-radius="rangeFinder.specs.MIN_RANGE"
 			:style="RangeFinderStyle.Artillery"
@@ -43,7 +43,8 @@
 		SpottingSpecs,
 	} from '@packages/data/dist/artillery/unit/constants';
 	import { UnitType, type Unit } from '@packages/data/dist/artillery/unit';
-	import type { Vector } from '@packages/data/dist/artillery/vector';
+	import { Vector } from '@packages/data/dist/artillery/vector';
+	import { applyWind, type WindDrift } from '@packages/data/dist/artillery/wind';
 	import { artillery } from '@/lib/globals';
 	import { RangeFinderMode, settings } from '@/lib/settings';
 	import {
@@ -62,7 +63,7 @@
 			unit: Unit;
 			specs: ArtilleryPlatform;
 			position: Vector;
-			windOffsetPerRootMeter?: Vector;
+			windDrift?: WindDrift;
 		}[] = [];
 
 		for (const unitId of focusedUnitIds.value) {
@@ -77,9 +78,7 @@
 				artillery.sharedState.currentState.value.unitMap,
 				unit.id
 			);
-			const windOffsetPerRootMeter = artillery.getUnitWindOffsetPerRootMeter(
-				unit.id
-			);
+			const windDrift = artillery.getUnitWindDrift(unit.id);
 
 			const isDetailed =
 				settings.value.rangeFinderMode === RangeFinderMode.Detailed;
@@ -87,12 +86,12 @@
 			output.push({
 				unit,
 				specs,
-				position: isDetailed
-					? position
-					: position.addVector(
-							windOffsetPerRootMeter.scale(Math.sqrt(specs.MAX_RANGE))
-						),
-				windOffsetPerRootMeter: isDetailed ? windOffsetPerRootMeter : undefined,
+				position: position.addVector(
+					isDetailed
+						? applyWind(Vector.zero(), windDrift)
+						: windDrift.offsetAtMaxRange
+				),
+				windDrift: isDetailed ? windDrift : undefined,
 			});
 		}
 

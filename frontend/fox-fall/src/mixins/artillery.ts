@@ -14,8 +14,10 @@ import { Vector } from '@packages/data/dist/artillery/vector';
 import {
 	applyWind,
 	compensateForWind,
-	getWindOffsetPerRootMeter,
+	getWindDrift,
+	isWindTooStrong,
 	measureWind,
+	NO_WIND_DRIFT,
 } from '@packages/data/dist/artillery/wind';
 import { KeyboardCommand } from '@packages/data/dist/keyboard-config';
 import { withHandlingAsync } from '@packages/frontend-libs/dist/error';
@@ -209,12 +211,13 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		options.onUnitUpdated?.(unitId);
 	};
 
-	const getUnitWindOffsetPerRootMeter = (unitId: string) => {
+	const getUnitWindDrift = (unitId: string) => {
 		const specs = getUnitSpecs(sharedState.currentState.value.unitMap, unitId);
-		if (specs == null) return Vector.zero();
-		return getWindOffsetPerRootMeter(
+		if (specs == null) return NO_WIND_DRIFT;
+		return getWindDrift(
 			Vector.fromAngularVector(sharedState.currentState.value.wind),
-			specs
+			specs,
+			settings.value.windDriftMode
 		);
 	};
 
@@ -236,7 +239,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		);
 		return compensateForWind(
 			resolvedArtillery.getRelativeOffset(resolvedTarget),
-			getUnitWindOffsetPerRootMeter(selectedArtilleryUnit.id)
+			getUnitWindDrift(selectedArtilleryUnit.id)
 		);
 	};
 
@@ -383,6 +386,10 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		},
 		set(value: Vector) {
 			if (selectedFiringPair.value == null) return;
+			const windDrift = getUnitWindDrift(selectedFiringPair.value.artillery);
+			if (isWindTooStrong(windDrift)) {
+				throw new Error('Wind is too strong');
+			}
 			const artilleryPosition = getUnitResolvedVector(
 				sharedState.currentState.value.unitMap,
 				selectedFiringPair.value.artillery
@@ -390,12 +397,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 			setUnitResolvedVector(
 				sharedState.currentState.value.unitMap,
 				selectedFiringPair.value.target,
-				artilleryPosition.addVector(
-					applyWind(
-						value,
-						getUnitWindOffsetPerRootMeter(selectedFiringPair.value.artillery)
-					)
-				)
+				artilleryPosition.addVector(applyWind(value, windDrift))
 			);
 			options.onUnitUpdated?.(selectedFiringPair.value.target);
 		},
@@ -510,7 +512,8 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		sharedState.currentState.value.wind = measureWind(
 			firingSolution,
 			artilleryPosition.getRelativeOffset(landingPosition),
-			specs
+			specs,
+			settings.value.windDriftMode
 		).angularVector;
 
 		if (removeUnitAfter) {
@@ -663,7 +666,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		addUnit,
 		removeUnit,
 		setUnitSource,
-		getUnitWindOffsetPerRootMeter,
+		getUnitWindDrift,
 		getFiringVector,
 		calibrateWind,
 		editWind,

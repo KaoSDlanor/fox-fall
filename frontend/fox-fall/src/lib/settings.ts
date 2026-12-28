@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { WindDriftMode } from '@packages/data/dist/artillery/wind';
 import { MapSource } from '@packages/frontend-libs/dist/assets/images/hex-maps';
 import { isOverlay } from './constants';
 
@@ -36,6 +37,7 @@ export const settings = ref({
 	userMode: UserMode.Advanced,
 	rangeFinderMode: RangeFinderMode.Detailed,
 	spreadMode: SpreadMode.Detailed,
+	windDriftMode: WindDriftMode.SquareRoot,
 
 	overlayAlwaysVisible: false,
 	useNatoAlphabet: true,

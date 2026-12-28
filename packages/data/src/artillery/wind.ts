@@ -1,38 +1,88 @@
 import type { ArtillerySpecs } from './unit/constants';
-import type { Vector } from './vector';
+import { Vector } from './vector';
 
-export function getWindOffsetPerRootMeter(
+export enum WindDriftMode {
+	Fixed = 'fixed',
+	SquareRoot = 'square-root',
+	Proportional = 'proportional',
+}
+
+export type WindDrift = {
+	mode: WindDriftMode;
+	maxRange: number;
+	offsetAtMaxRange: Vector;
+};
+
+export const NO_WIND_DRIFT: WindDrift = {
+	mode: WindDriftMode.Fixed,
+	maxRange: 1,
+	offsetAtMaxRange: Vector.zero(),
+};
+
+const DISTANCE_EXPONENT: { [mode in WindDriftMode]: number } = {
+	[WindDriftMode.Fixed]: 0,
+	[WindDriftMode.SquareRoot]: 0.5,
+	[WindDriftMode.Proportional]: 1,
+};
+
+const UNREACHABLE_DISTANCE = 100_000;
+
+function getShareOfMaxDrift(
+	mode: WindDriftMode,
+	maxRange: number,
+	firingDistance: number
+): number {
+	return (firingDistance / maxRange) ** DISTANCE_EXPONENT[mode];
+}
+
+export function getWindDrift(
 	wind: Vector,
-	specs: ArtillerySpecs
-): Vector {
-	return wind.scale(
-		specs.WIND_OFFSET_AT_MAX_RANGE / Math.sqrt(specs.MAX_RANGE)
+	specs: ArtillerySpecs,
+	mode: WindDriftMode
+): WindDrift {
+	return {
+		mode,
+		maxRange: specs.MAX_RANGE,
+		offsetAtMaxRange: wind.scale(specs.WIND_OFFSET_AT_MAX_RANGE),
+	};
+}
+
+export function isWindTooStrong({
+	mode,
+	maxRange,
+	offsetAtMaxRange,
+}: WindDrift): boolean {
+	return (
+		mode === WindDriftMode.Proportional && offsetAtMaxRange.distance >= maxRange
 	);
 }
 
 export function applyWind(
 	firingVector: Vector,
-	windOffsetPerRootMeter: Vector
+	{ mode, maxRange, offsetAtMaxRange }: WindDrift
 ): Vector {
 	return firingVector.addVector(
-		windOffsetPerRootMeter.scale(Math.sqrt(firingVector.distance))
+		offsetAtMaxRange.scale(
+			getShareOfMaxDrift(mode, maxRange, firingVector.distance)
+		)
 	);
 }
 
 export function compensateForWind(
 	targetVector: Vector,
-	windOffsetPerRootMeter: Vector
+	{ mode, maxRange, offsetAtMaxRange }: WindDrift
 ): Vector {
-	const getRequiredDistance = (firingDistance: number) =>
-		Math.hypot(
-			targetVector.x - windOffsetPerRootMeter.x * Math.sqrt(firingDistance),
-			targetVector.y - windOffsetPerRootMeter.y * Math.sqrt(firingDistance)
+	const getRequiredDistance = (firingDistance: number) => {
+		const share = getShareOfMaxDrift(mode, maxRange, firingDistance);
+		return Math.hypot(
+			targetVector.x - offsetAtMaxRange.x * share,
+			targetVector.y - offsetAtMaxRange.y * share
 		);
+	};
 
 	// The firing distance depends on the wind offset, which depends on the firing distance
 	let tooShort = 0;
-	let farEnough =
-		2 * targetVector.distance + windOffsetPerRootMeter.distance ** 2;
+	let farEnough = UNREACHABLE_DISTANCE;
 	for (let i = 0; i < 50; i++) {
 		const middle = (tooShort + farEnough) / 2;
 		if (getRequiredDistance(middle) > middle) tooShort = middle;
@@ -40,21 +90,26 @@ export function compensateForWind(
 	}
 
 	return targetVector.addVector(
-		windOffsetPerRootMeter.scale(-Math.sqrt(farEnough))
+		offsetAtMaxRange.scale(-getShareOfMaxDrift(mode, maxRange, farEnough))
 	);
 }
 
 export function measureWind(
 	firingVector: Vector,
 	landingVector: Vector,
-	specs: ArtillerySpecs
+	specs: ArtillerySpecs,
+	mode: WindDriftMode
 ): Vector {
-	if (firingVector.distance === 0) {
+	const share = getShareOfMaxDrift(
+		mode,
+		specs.MAX_RANGE,
+		firingVector.distance
+	);
+	if (share === 0) {
 		throw new Error('The target is on top of the artillery');
 	}
-	const windOffsetAtMaxRange = firingVector
-		.getRelativeOffset(landingVector)
-		.scale(Math.sqrt(specs.MAX_RANGE / firingVector.distance));
 
-	return windOffsetAtMaxRange.scale(1 / specs.WIND_OFFSET_AT_MAX_RANGE);
+	return firingVector
+		.getRelativeOffset(landingVector)
+		.scale(1 / (share * specs.WIND_OFFSET_AT_MAX_RANGE));
 }

@@ -16,7 +16,7 @@
 			preserve-aspect-ratio="none"
 		>
 			<Disk
-				v-if="props.windOffsetPerRootMeter.distance === 0"
+				v-if="props.windDrift.offsetAtMaxRange.distance === 0"
 				:outerRadius="
 					props.outerRadius * artillery.viewport.value.resolvedZoom
 				"
@@ -27,7 +27,7 @@
 			<WindDisk
 				v-else
 				:firing-vector="props.firingVector"
-				:wind-offset-per-root-meter="props.windOffsetPerRootMeter"
+				:wind-drift="props.windDrift"
 				:outer-radius="props.outerRadius"
 				:inner-radius="props.innerRadius"
 				:scale="artillery.viewport.value.resolvedZoom"
@@ -61,6 +61,7 @@
 
 <script setup lang="ts">
 	import { Vector } from '@packages/data/dist/artillery/vector';
+	import { NO_WIND_DRIFT, type WindDrift } from '@packages/data/dist/artillery/wind';
 	import Disk from '@packages/frontend-libs/dist/svg/Disk.vue';
 	import PositionedElement from '@packages/frontend-libs/dist/viewport/PositionedElement.vue';
 	import { LAYER } from '@/lib/constants/ui';
@@ -75,12 +76,12 @@
 			outerRadius: number;
 			innerRadius?: number;
 			firingVector?: Vector;
-			windOffsetPerRootMeter?: Vector;
+			windDrift?: WindDrift;
 		}>(),
 		{
 			innerRadius: 0,
 			firingVector: () => Vector.zero(),
-			windOffsetPerRootMeter: () => Vector.zero(),
+			windDrift: () => NO_WIND_DRIFT,
 		}
 	);
 </script>

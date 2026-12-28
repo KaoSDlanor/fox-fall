@@ -55,7 +55,7 @@
 			:position="resolvedVectorTo"
 			:outer-radius="specs.MIN_SPREAD"
 			:firing-vector="firingVectorWithWind"
-			:wind-offset-per-root-meter="spreadWindOffsetPerRootMeter"
+			:wind-drift="spreadWindDrift"
 			:style="RangeFinderStyle.Transparent"
 		/>
 		<RangeFinder
@@ -63,7 +63,7 @@
 			:position="resolvedVectorTo"
 			:outer-radius="currentSpread"
 			:firing-vector="firingVectorWithWind"
-			:wind-offset-per-root-meter="spreadWindOffsetPerRootMeter"
+			:wind-drift="spreadWindDrift"
 			:style="RangeFinderStyle.Spread"
 		/>
 		<RangeFinder
@@ -71,7 +71,7 @@
 			:position="resolvedVectorTo"
 			:outer-radius="specs.MAX_SPREAD"
 			:firing-vector="firingVectorWithWind"
-			:wind-offset-per-root-meter="spreadWindOffsetPerRootMeter"
+			:wind-drift="spreadWindDrift"
 			:style="RangeFinderStyle.Transparent"
 		/>
 	</template>
@@ -191,15 +191,15 @@
 	const firingVector = computed(() =>
 		resolvedVectorFrom.value.getRelativeOffset(resolvedVectorTo.value)
 	);
-	const windOffsetPerRootMeter = computed(() =>
-		artillery.getUnitWindOffsetPerRootMeter(props.unitIdFrom)
+	const windDrift = computed(() =>
+		artillery.getUnitWindDrift(props.unitIdFrom)
 	);
 	const firingVectorWithWind = computed(() =>
-		compensateForWind(firingVector.value, windOffsetPerRootMeter.value)
+		compensateForWind(firingVector.value, windDrift.value)
 	);
-	const spreadWindOffsetPerRootMeter = computed(() =>
+	const spreadWindDrift = computed(() =>
 		settings.value.spreadMode === SpreadMode.Detailed
-			? windOffsetPerRootMeter.value
+			? windDrift.value
 			: undefined
 	);
 

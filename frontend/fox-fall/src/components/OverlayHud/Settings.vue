@@ -187,6 +187,14 @@
 							/>
 						</div>
 						<div class="Settings__row">
+							<label>Wind drift</label>
+							<FoxSelect
+								:options="WIND_DRIFT_OPTIONS"
+								v-model="settings.windDriftMode"
+								@update:model-value="saveSettings"
+							/>
+						</div>
+						<div class="Settings__row">
 							<label>Screenshot/map opacity</label>
 							<NumberInput
 								:model-value="Math.floor(settings.screenshotOpacity * 100)"
@@ -343,6 +351,7 @@
 	import TabList from 'primevue/tablist';
 	import TabPanel from 'primevue/tabpanel';
 	import TabPanels from 'primevue/tabpanels';
+	import { WindDriftMode } from '@packages/data/dist/artillery/wind';
 	import { KeyboardCommand } from '@packages/data/dist/keyboard-config';
 	import type { UpdateConfig } from '@packages/data/dist/update-config';
 	import { MapSource } from '@packages/frontend-libs/dist/assets/images/hex-maps';
@@ -360,6 +369,12 @@
 		SpreadMode,
 		// UserMode,
 	} from '@/lib/settings';
+
+	const WIND_DRIFT_OPTIONS = new Map([
+		[WindDriftMode.Fixed, { label: 'Fixed' }],
+		[WindDriftMode.SquareRoot, { label: 'Square root' }],
+		[WindDriftMode.Proportional, { label: 'Proportional' }],
+	]);
 
 	const visible = defineModel('visible', { default: false, type: Boolean });
 	const pinned = defineModel('pinned', { default: false, type: Boolean });

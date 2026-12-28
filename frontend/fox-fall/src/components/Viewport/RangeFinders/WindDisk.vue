@@ -10,20 +10,20 @@
 <script setup lang="ts">
 	import { computed } from 'vue';
 	import { Vector } from '@packages/data/dist/artillery/vector';
-	import { applyWind } from '@packages/data/dist/artillery/wind';
+	import { applyWind, type WindDrift } from '@packages/data/dist/artillery/wind';
 
 	const POINTS_PER_RING = 36;
 
 	const props = defineProps<{
 		firingVector: Vector;
-		windOffsetPerRootMeter: Vector;
+		windDrift: WindDrift;
 		outerRadius: number;
 		innerRadius: number;
 		scale: number;
 	}>();
 
 	const center = computed(() =>
-		applyWind(props.firingVector, props.windOffsetPerRootMeter)
+		applyWind(props.firingVector, props.windDrift)
 	);
 
 	const getSmoothPath = (points: Vector[]) => {
@@ -57,7 +57,7 @@
 				return center.value.getRelativeOffset(
 					applyWind(
 						props.firingVector.addVector(firingOffset),
-						props.windOffsetPerRootMeter
+						props.windDrift
 					)
 				);
 			})
