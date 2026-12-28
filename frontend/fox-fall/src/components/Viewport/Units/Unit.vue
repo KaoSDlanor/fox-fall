@@ -35,36 +35,6 @@
 			/>
 		</div>
 	</PositionedElement>
-
-	<PositionedElement
-		v-if="
-			firingPosition != null &&
-			artillery.sharedState.currentState.value.wind.distance > 0
-		"
-		:x="firingPosition.x"
-		:y="firingPosition.y"
-		:layer="LAYER.UNITS"
-		cancel-viewport-rotation
-		cancel-viewport-zoom
-	>
-		<div
-			class="Unit__container Unit__firing-indicator"
-			:style="{
-				'--unit-icon-scale': settings.unitIconScale,
-			}"
-		>
-			<div class="Unit__border"></div>
-			<div class="Unit__label" v-if="unitLabel">
-				{{ unitLabel }}
-			</div>
-			<Component
-				:is="
-					getUnitIcon(artillery.sharedState.currentState.value.unitMap, unit.id)
-				"
-				class="Unit__icon"
-			/>
-		</div>
-	</PositionedElement>
 </template>
 
 <style lang="scss">
@@ -98,12 +68,6 @@
 			user-select: none;
 			cursor: pointer;
 		}
-	}
-
-	.Unit__firing-indicator {
-		opacity: 0.4;
-		z-index: -1;
-		pointer-events: none;
 	}
 
 	.Unit__border {
@@ -357,16 +321,4 @@
 			unit.value.id
 		)
 	);
-
-	const firingPosition = computed(() => {
-		const firingPair = artillery.selectedFiringPair.value;
-		const firingVector = artillery.selectedFiringVector.value;
-		if (firingPair?.target !== unit.value.id || firingVector == null)
-			return undefined;
-
-		return getUnitResolvedVector(
-			artillery.sharedState.currentState.value.unitMap,
-			firingPair.artillery
-		).addVector(firingVector);
-	});
 </script>
