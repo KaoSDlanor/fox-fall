@@ -34,6 +34,20 @@ type HWND = HWND_Pointer | HWND_Value;
 const GetForegroundWindow = user32.func("GetForegroundWindow", "void*", []);
 const SetForegroundWindow = user32.func("SetForegroundWindow", "bool", ["void*"]);
 
+const GA_ROOTOWNER = 3;
+
+const GetAncestor = user32.func("GetAncestor", "void*", [
+	"void*", // hwnd
+	"uint32", // gaFlags
+]);
+
+const GW_HWNDPREV = 3;
+
+const GetWindow = user32.func("GetWindow", "void*", [
+	"void*", // hwnd
+	"uint32", // uCmd
+]);
+
 const FindWindowW = user32.func("FindWindowW", "void*", [
 	koffi.types.str16, // lpClassName
 	koffi.types.str16, // lpWindowName
@@ -231,6 +245,17 @@ export function getWindowPlacement(hwnd: HWND): WINDOW_PLACEMENT_TYPE {
 	};
 	GetWindowPlacement(hwnd, placement);
 	return placement;
+}
+
+function isWindowMinimized(hwnd: HWND): boolean {
+	return (
+		getWindowPlacement(hwnd).showCmd === WINDOW_SHOW_COMMAND.SW_SHOWMINIMIZED
+	);
+}
+
+function getWindowAbove(hwnd: HWND): HWND_Value | null {
+	const windowAbove: HWND | null = GetWindow(hwnd, GW_HWNDPREV);
+	return windowAbove && koffi.address(windowAbove);
 }
 
 export enum WINDOW_Z_POSITION {
@@ -570,6 +595,13 @@ export function monitorWindowFocus(
 	return unmonitor;
 }
 
+function getFocusedRootWindow(): HWND_Value | null {
+	const focusedWindow: HWND | null = GetForegroundWindow();
+	const rootWindow: HWND | null =
+		focusedWindow && GetAncestor(focusedWindow, GA_ROOTOWNER);
+	return rootWindow && koffi.address(rootWindow);
+}
+
 export function monitorWindowFocusHwnd(
 	hwndList: HWND_Value[],
 	callback: (focused: boolean) => void
@@ -577,7 +609,9 @@ export function monitorWindowFocusHwnd(
 	let lastFocusedState: boolean | null = null;
 
 	function updateFocusedState() {
-		const focusedHwnd: HWND_Value = koffi.address(GetForegroundWindow());
+		const focusedHwnd = getFocusedRootWindow();
+		// Nothing is focused for a moment while the focus moves between windows
+		if (focusedHwnd == null) return;
 		const isFocusedState = hwndList.includes(focusedHwnd);
 		if (isFocusedState !== lastFocusedState) {
 			lastFocusedState = isFocusedState;
@@ -648,9 +682,11 @@ export function setWindowAsOverlay(
 		windowMonitor.update();
 		focusMonitor.update();
 
-		if (!lastBackdropPosition || !lastFocusedState) {
-			const overlayPlacement = getWindowPlacement(overlayHwnd);
-			if (overlayPlacement.showCmd !== WINDOW_SHOW_COMMAND.SW_SHOWMINIMIZED) {
+		if (
+			!lastBackdropPosition ||
+			isWindowMinimized(lastBackdropPosition.hwnd)
+		) {
+			if (!isWindowMinimized(overlayHwnd)) {
 				ShowWindow(overlayHwnd, WINDOW_SHOW_COMMAND.SW_HIDE);
 				// setWindowLongPointer(overlayHWND, -8 /* GWLP_HWNDPARENT */, 0);
 			}
@@ -658,20 +694,31 @@ export function setWindowAsOverlay(
 		}
 		const { hwnd, position } = lastBackdropPosition;
 
+		const placeOverlayUnder = (windowAbove: HWND | WINDOW_Z_POSITION) =>
+			setWindowPos(
+				overlayHwnd,
+				windowAbove,
+				position.left,
+				position.top,
+				position.right - position.left,
+				position.bottom - position.top,
+				WINDOW_POSITION_FLAGS.SWP_NOACTIVATE |
+					WINDOW_POSITION_FLAGS.SWP_SHOWWINDOW
+			);
+
 		// setWindowLongPointer(overlayHWND, -8 /* GWLP_HWNDPARENT */, hwnd);
 		ShowWindow(overlayHwnd, WINDOW_SHOW_COMMAND.SW_SHOWNOACTIVATE);
-		const success = setWindowPos(
-			overlayHwnd,
-			hwnd,
-			position.left,
-			position.top,
-			position.right - position.left,
-			position.bottom - position.top,
-			WINDOW_POSITION_FLAGS.SWP_NOACTIVATE |
-				WINDOW_POSITION_FLAGS.SWP_SHOWWINDOW
-		);
+		let success: boolean;
+		if (lastFocusedState) {
+			success = placeOverlayUnder(WINDOW_Z_POSITION.HWND_TOPMOST);
+		} else {
+			success = placeOverlayUnder(WINDOW_Z_POSITION.HWND_NOTOPMOST);
+			const windowAboveBackdrop = getWindowAbove(hwnd);
+			if (windowAboveBackdrop && windowAboveBackdrop !== overlayHwnd) {
+				success = placeOverlayUnder(windowAboveBackdrop);
+			}
+		}
 		if (success) {
-			overlayWindow.setAlwaysOnTop(true, "screen-saver");
 			events.emit("positionChanged");
 		}
 	};
@@ -709,6 +756,8 @@ export function setWindowAsOverlay(
 			if (!lastBackdropPosition) return;
 			setForegroundWindow(lastBackdropPosition.hwnd);
 		} else {
+			if (getFocusedRootWindow() === overlayHwnd) return;
+
 			// This doesn't work for some reason but using the same function for Foxhole works
 			// setForegroundWindow(overlayHwnd);
 
@@ -747,6 +796,7 @@ export function setWindowAsOverlay(
 		}
 	);
 
+	overlayWindow.setAlwaysOnTop(true, "screen-saver");
 	overlayWindow.on("focus", update);
 	overlayWindow.on("blur", update);
 	update();
