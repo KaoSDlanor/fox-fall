@@ -10,9 +10,12 @@
 				interfaceVisibility.firingSolutionWhenClosed
 			"
 		/>
-		<div ref="buttonAreaElement" class="OverlayToggle__button-area">
+		<div
+			v-if="isOverlay"
+			ref="buttonAreaElement"
+			class="OverlayToggle__button-area"
+		>
 			<button
-				v-if="isOverlay"
 				class="OverlayToggle__button"
 				@pointerdown.prevent="executeToggle"
 			>

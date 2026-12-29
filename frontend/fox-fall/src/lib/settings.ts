@@ -23,7 +23,6 @@ export const settings = ref({
 	mapSource: MapSource.ImprovedMapModRustardKnightEdit,
 	userMode: UserMode.Advanced,
 
-	overlayAlwaysVisible: false,
 	useNatoAlphabet: true,
 	showWindMeters: false,
 	toggleButtonScale: 1,
