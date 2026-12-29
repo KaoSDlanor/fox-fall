@@ -118,8 +118,8 @@
 
 	.Hud__viewport-controls {
 		position: fixed;
-		top: 1em;
-		right: 1em;
+		top: 0.35em;
+		right: 0.35em;
 
 		display: flex;
 		gap: 0.1rem;

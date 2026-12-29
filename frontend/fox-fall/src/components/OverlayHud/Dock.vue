@@ -89,7 +89,7 @@
 		serverConnection,
 		syncedRoom,
 	} from '@/lib/globals';
-	import { BackdropMode, settings } from '@/lib/settings';
+	import { BackdropMode, isTransparent, settings } from '@/lib/settings';
 	import { ServerConnectionState } from '@/mixins/server-connection';
 	import PrimeButton from 'primevue/button';
 	import PrimeDock from 'primevue/dock';
@@ -248,7 +248,7 @@
 
 		if (
 			settings.value.backdropMode === BackdropMode.Grid &&
-			settings.value.transparentOverlay
+			isTransparent.value
 		) {
 			output.unshift(calibrateGridItem.value, screenshotItem.value);
 		}

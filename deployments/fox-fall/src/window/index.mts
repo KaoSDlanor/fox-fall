@@ -42,6 +42,17 @@ export function toggleOverlay(newState = !overlayOpen) {
 	);
 };
 
+function getIsOverlay() {
+	return backdropWindow == null;
+}
+
+function sendIsOverlay() {
+	managerWindow?.webContents.send(
+		ElectronApiCommand.IsOverlayChanged,
+		getIsOverlay()
+	);
+}
+
 export function openBackdropWindow() {
 	if (backdropWindow != null) {
 		if (backdropWindow.isMinimized()) backdropWindow.restore();
@@ -54,15 +65,17 @@ export function openBackdropWindow() {
 		icon: path.join(__dirname, "../../icon.ico"),
 		width: 1280,
 		height: 800,
-		backgroundColor: "#4a5040",
+		backgroundColor: "#1b1c18",
 	});
 	backdropWindow.removeMenu();
 	backdropWindow.on("closed", function onBackdropWindowClosed() {
 		backdropWindow = null;
+		sendIsOverlay();
 		toggleOverlay(false);
 		overlayManager?.reset(GAME_WINDOW_TITLE);
 	});
 
+	sendIsOverlay();
 	overlayManager?.reset(BACKDROP_WINDOW_TITLE);
 	toggleOverlay(true);
 }
@@ -111,6 +124,7 @@ export async function initialise() {
 	ipcMain.handle(ElectronApiCommand.GetOverlayOpen, function getOverlayOpen() {
 		return overlayOpen;
 	});
+	ipcMain.handle(ElectronApiCommand.GetIsOverlay, () => getIsOverlay());
 	ipcMain.handle(ElectronApiCommand.EnableMouse, function enableMouse(event) {
 		if (!managerWindow) return;
 		managerWindow.setIgnoreMouseEvents(false, { forward: true });
