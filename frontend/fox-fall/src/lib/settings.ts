@@ -37,7 +37,7 @@ export const settings = ref({
 	userMode: UserMode.Advanced,
 	rangeFinderMode: RangeFinderMode.Detailed,
 	spreadMode: SpreadMode.Detailed,
-	windDriftMode: WindDriftMode.SquareRoot,
+	windDriftMode: WindDriftMode.Fixed,
 
 	overlayAlwaysVisible: false,
 	useNatoAlphabet: true,

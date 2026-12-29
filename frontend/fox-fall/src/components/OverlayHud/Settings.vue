@@ -99,6 +99,18 @@
 								@update:model-value="saveSettings"
 							/>
 						</div>
+						<div class="Settings__row">
+							<label>Wind drift</label>
+							<FoxSelect
+								:options="WIND_DRIFT_OPTIONS"
+								v-model="settings.windDriftMode"
+								@update:model-value="saveSettings"
+							/>
+							<small class="Settings__note">
+								This setting doesn't sync to connected overlays. Connected users may
+								see different numbers if theirs is set differently.
+							</small>
+						</div>
 					</div>
 				</TabPanel>
 				<TabPanel value="grid">
@@ -183,14 +195,6 @@
 									)
 								"
 								v-model="settings.spreadMode"
-								@update:model-value="saveSettings"
-							/>
-						</div>
-						<div class="Settings__row">
-							<label>Wind drift</label>
-							<FoxSelect
-								:options="WIND_DRIFT_OPTIONS"
-								v-model="settings.windDriftMode"
 								@update:model-value="saveSettings"
 							/>
 						</div>
@@ -341,6 +345,14 @@
 			color: var(--color-muted);
 		}
 	}
+
+	.Settings__note {
+		grid-column: 2;
+		width: 0;
+		min-width: 100%;
+		color: var(--color-muted);
+		font-size: 0.85em;
+	}
 </style>
 
 <script setup lang="ts">
@@ -372,8 +384,8 @@
 
 	const WIND_DRIFT_OPTIONS = new Map([
 		[WindDriftMode.Fixed, { label: 'Fixed' }],
-		[WindDriftMode.SquareRoot, { label: 'Square root' }],
-		[WindDriftMode.Proportional, { label: 'Proportional' }],
+		[WindDriftMode.SquareRoot, { label: 'Square root (experimental)' }],
+		[WindDriftMode.Proportional, { label: 'Proportional (experimental)' }],
 	]);
 
 	const visible = defineModel('visible', { default: false, type: Boolean });
