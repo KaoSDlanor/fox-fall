@@ -8,6 +8,8 @@ export enum ElectronApiCommand {
 	ToggleOverlay = "toggle-overlay",
 	GetOverlayOpen = "get-overlay-open",
 	OverlayToggled = "overlay-toggled",
+	GetIsOverlay = "get-is-overlay",
+	IsOverlayChanged = "is-overlay-changed",
 	EnableMouse = "enable-mouse",
 	DisableMouse = "disable-mouse",
 	GetDisplaySize = "get-display-size",
@@ -33,6 +35,10 @@ export type ElectronApi = {
 	getOverlayOpen: () => Promise<boolean>;
 	/** Register a callback to be called when the overlay is toggled */
 	onOverlayToggled: (callback: (open: boolean) => void) => () => void;
+	/** Returns whether the application is displayed over the game rather than in its own window */
+	getIsOverlay: () => Promise<boolean>;
+	/** Register a callback to be called when the application moves between the game and its own window */
+	onIsOverlayChanged: (callback: (isOverlay: boolean) => void) => () => void;
 	/** Sends a message to the parent Electron process to start capturing mouse events */
 	enableMouse: () => Promise<void>;
 	/** Sends a message to the parent Electron process to stop capturing mouse events */

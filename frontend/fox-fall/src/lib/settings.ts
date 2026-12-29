@@ -1,6 +1,6 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { MapSource } from '@packages/frontend-libs/dist/assets/images/hex-maps';
-import { isOverlay } from './constants';
+import { isOverlay } from './is-overlay';
 
 export enum UserMode {
 	Basic = 'basic',
@@ -18,8 +18,8 @@ export const settings = ref({
 	lockRotate: true,
 	lockZoom: false,
 
-	transparentOverlay: isOverlay,
-	backdropMode: isOverlay ? BackdropMode.Grid : BackdropMode.Map,
+	transparentOverlay: isOverlay.value,
+	backdropMode: isOverlay.value ? BackdropMode.Grid : BackdropMode.Map,
 	mapSource: MapSource.ImprovedMapModRustardKnightEdit,
 	userMode: UserMode.Advanced,
 
@@ -41,6 +41,10 @@ export const settings = ref({
 		code: string,
 	} | null,
 });
+
+export const isTransparent = computed(
+	() => isOverlay.value && settings.value.transparentOverlay
+);
 
 export function saveSettings() {
 	localStorage.setItem('settings', JSON.stringify(settings.value));

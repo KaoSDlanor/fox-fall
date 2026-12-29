@@ -14,10 +14,10 @@
 				<Tab as="div" value="features">Feature selection</Tab>
 				<Tab as="div" value="grid">Grid tweaks</Tab>
 				<Tab as="div" value="interface">Interface tweaks</Tab>
-				<Tab as="div" value="keyboard-shortcuts" v-if="isOverlay"
+				<Tab as="div" value="keyboard-shortcuts" v-if="isDesktopApp"
 					>Keyboard shortcuts</Tab
 				>
-				<Tab as="div" value="updates" v-if="isOverlay && updateConfig != null"
+				<Tab as="div" value="updates" v-if="updateConfig != null"
 					>Updates</Tab
 				>
 			</TabList>
@@ -32,7 +32,7 @@
 								@update:model-value="saveSettings"
 							/>
 						</div>
-						<div class="Settings__row">
+						<div class="Settings__row" v-if="isOverlay">
 							<label>Transparent background</label>
 							<PrimeCheckBox
 								binary
@@ -328,7 +328,7 @@
 	import FoxSelect from '@packages/frontend-libs/dist/inputs/FoxSelect.vue';
 	import NumberInput from '@packages/frontend-libs/dist/inputs/NumberInput.vue';
 	import ElectronKeyboardShortcut from '@/components/inputs/KeyboardShortcut/ElectronKeyboardShortcut.vue';
-	import { isOverlay } from '@/lib/constants';
+	import { isDesktopApp, isOverlay } from '@/lib/is-overlay';
 	import { artillery } from '@/lib/globals';
 	import {
 		BackdropMode,

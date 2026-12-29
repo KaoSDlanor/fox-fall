@@ -5,14 +5,14 @@
 	>
 		<OverlayFiringSolution
 			v-if="
-				overlayActive &&
+				isOverlay &&
 				!overlayOpen &&
 				interfaceVisibility.firingSolutionWhenClosed
 			"
 		/>
 		<div ref="buttonAreaElement" class="OverlayToggle__button-area">
 			<button
-				v-if="overlayActive"
+				v-if="isOverlay"
 				class="OverlayToggle__button"
 				@pointerdown.prevent="executeToggle"
 			>
@@ -70,7 +70,7 @@
 <script setup lang="ts">
 	import ShellIcon from '@packages/frontend-libs/dist/icons/artillery/shell/300mm.vue';
 	import OverlayFiringSolution from './OverlayFiringSolution.vue';
-	import { isOverlay } from '@/lib/constants';
+	import { isDesktopApp, isOverlay } from '@/lib/is-overlay';
 	import { interfaceVisibility } from '@/lib/globals';
 	import { settings } from '@/lib/settings';
 	import { useToggleButtonStore } from '@/stores/toggle-button';
@@ -85,8 +85,6 @@
 
 	const toggleButtonStore = useToggleButtonStore();
 
-	const overlayActive = isOverlay;
-
 	const onOverlayToggled = (isOverlayVisible: boolean) => {
 		overlayOpen.value = isOverlayVisible;
 	};
@@ -94,7 +92,7 @@
 		window.electronApi?.toggleOverlay();
 	};
 
-	if (overlayActive) {
+	if (isDesktopApp) {
 		window.electronApi?.onOverlayToggled(onOverlayToggled);
 		window.electronApi?.getOverlayOpen().then(onOverlayToggled);
 	} else {

@@ -40,6 +40,22 @@ const electronApi: ElectronApi = {
 		};
 	},
 
+	async getIsOverlay() {
+		return await ipcRenderer.invoke(ElectronApiCommand.GetIsOverlay);
+	},
+
+	onIsOverlayChanged(callback: (isOverlay: boolean) => void) {
+		const listener = (_event, isOverlay: boolean) => {
+			callback(isOverlay);
+		};
+
+		ipcRenderer.on(ElectronApiCommand.IsOverlayChanged, listener);
+
+		return () => {
+			ipcRenderer.off(ElectronApiCommand.IsOverlayChanged, listener);
+		};
+	},
+
 	async enableMouse() {
 		return await ipcRenderer.invoke(ElectronApiCommand.EnableMouse);
 	},

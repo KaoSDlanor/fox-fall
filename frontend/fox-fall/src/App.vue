@@ -16,7 +16,7 @@
 		:ref="(el) => (artillery.containerElement.value = el as HTMLDivElement)"
 		class="App__container"
 		:class="{
-			App__transparent: isOverlay && settings.transparentOverlay,
+			App__transparent: isTransparent,
 			App__hidden:
 				!artillery.overlayOpen.value && !settings.overlayAlwaysVisible,
 			App__calibrating: artillery.viewportControl.calibrating.value,
@@ -38,7 +38,7 @@
 
 	<Viewport>
 			<Teleport v-if="gridContainer != null" :to="gridContainer">
-				<Grid v-if="settings.backdropMode === BackdropMode.Grid" :layer="LAYER.BACKDROP" :gridLineWidth="settings.gridLineWidth" :gridDashLength="settings.gridDashLength" :gridDashGap="settings.gridDashGap" />
+				<Grid v-if="settings.backdropMode === BackdropMode.Grid" :layer="LAYER.BACKDROP" :gridLineWidth="settings.gridLineWidth" :gridDashLength="settings.gridDashLength" :gridDashGap="settings.gridDashGap" :cellLineColor="isTransparent ? '#000000' : '#ffffff'" />
 			</Teleport>
 			<PositionedElement
 				v-if="contextMenuPosition != null"
@@ -176,9 +176,8 @@
 	import OverlayHud from '@/components/OverlayHud/OverlayHud.vue';
 	import OverlayToggle from '@/components/OverlayToggle/OverlayToggle.vue';
 	import Viewport from '@/components/Viewport/Viewport.vue';
-	import { isOverlay } from '@/lib/constants';
 	import { artillery } from '@/lib/globals';
-	import { BackdropMode, settings } from '@/lib/settings';
+	import { BackdropMode, isTransparent, settings } from '@/lib/settings';
 	import { getUnitResolvedVector } from '@/lib/unit';
 	import { LAYER } from './lib/constants/ui';
 
