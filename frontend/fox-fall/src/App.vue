@@ -178,7 +178,7 @@
 	import { artillery } from '@/lib/globals';
 	import { BackdropMode, isTransparent, settings } from '@/lib/settings';
 	import { getUnitResolvedVector } from '@/lib/unit';
-	import { LAYER } from './lib/constants/ui';
+	import { LAYER } from '@/lib/constants/ui';
 
 	const gridContainer = shallowRef<HTMLDivElement | null>(null);
 
@@ -225,7 +225,14 @@
 		contextMenuPosition.value = null;
 	};
 
-	watch(() => settings.value.fontScale, () => {
-		document.documentElement.style.setProperty('--_ui-scale', String(settings.value.fontScale));
-	}, { immediate: true });
+	watch(
+		() => settings.value.fontScale,
+		() => {
+			document.documentElement.style.setProperty(
+				'--_ui-scale',
+				String(settings.value.fontScale)
+			);
+		},
+		{ immediate: true }
+	);
 </script>

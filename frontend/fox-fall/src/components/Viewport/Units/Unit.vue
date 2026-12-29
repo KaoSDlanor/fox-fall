@@ -35,36 +35,6 @@
 			/>
 		</div>
 	</PositionedElement>
-
-	<PositionedElement
-		v-if="
-			unit.type === UnitType.Target &&
-			artillery.sharedState.currentState.value.wind.distance > 0
-		"
-		:x="firingPosition.x"
-		:y="firingPosition.y"
-		:layer="LAYER.UNITS"
-		cancel-viewport-rotation
-		cancel-viewport-zoom
-	>
-		<div
-			class="Unit__container Unit__firing-indicator"
-			:style="{
-				'--unit-icon-scale': settings.unitIconScale,
-			}"
-		>
-			<div class="Unit__border"></div>
-			<div class="Unit__label" v-if="unitLabel">
-				{{ unitLabel }}
-			</div>
-			<Component
-				:is="
-					getUnitIcon(artillery.sharedState.currentState.value.unitMap, unit.id)
-				"
-				class="Unit__icon"
-			/>
-		</div>
-	</PositionedElement>
 </template>
 
 <style lang="scss">
@@ -98,12 +68,6 @@
 			user-select: none;
 			cursor: pointer;
 		}
-	}
-
-	.Unit__firing-indicator {
-		opacity: 0.4;
-		z-index: -1;
-		pointer-events: none;
 	}
 
 	.Unit__border {
@@ -157,7 +121,6 @@
 		getUnitIcon,
 		getUnitLabel,
 		getUnitResolvedVector,
-		getUnitSpecs,
 	} from '@/lib/unit';
 
 	const iconElement = shallowRef<InstanceType<typeof ArtilleryIcon>>(null!);
@@ -358,20 +321,4 @@
 			unit.value.id
 		)
 	);
-
-	const firingPosition = computed(() => {
-		let firingVectorWithWind = resolvedVector.value.clone();
-		const specs = getUnitSpecs(
-			artillery.sharedState.currentState.value.unitMap,
-			unit.value.id
-		);
-		if (specs) {
-			firingVectorWithWind = firingVectorWithWind.addVector(
-				Vector.fromAngularVector(
-					artillery.sharedState.currentState.value.wind
-				).scale(-specs.WIND_OFFSET)
-			);
-		}
-		return firingVectorWithWind;
-	});
 </script>

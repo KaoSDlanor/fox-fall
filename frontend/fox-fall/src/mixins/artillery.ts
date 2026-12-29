@@ -11,9 +11,18 @@ import { useScopePerKey } from '@kaosdlanor/vue-reactivity';
 import { useEventListener, until } from '@vueuse/core';
 import { type Unit, UnitType } from '@packages/data/dist/artillery/unit';
 import { Vector } from '@packages/data/dist/artillery/vector';
+import {
+	applyWind,
+	compensateForWind,
+	getWindDrift,
+	isWindTooStrong,
+	measureWind,
+	NO_WIND_DRIFT,
+} from '@packages/data/dist/artillery/wind';
 import { KeyboardCommand } from '@packages/data/dist/keyboard-config';
 import { withHandlingAsync } from '@packages/frontend-libs/dist/error';
 import { Viewport } from '@packages/frontend-libs/dist/viewport/viewport';
+import { formatWind } from '@/lib/format';
 import { settings } from '@/lib/settings';
 import { sharedState } from '@/lib/shared-state';
 import {
@@ -25,6 +34,8 @@ import {
 import { usePrimaryUnitsByType } from './focused-units';
 import { useViewportControl } from './viewport-control';
 import { useUnitSet } from './unit-group';
+
+const SIGNIFICANT_WIND_CHANGE_IN_TIERS = 2;
 
 type ArtilleryOptions = {
 	containerElement?: Ref<HTMLElement | null>;
@@ -203,11 +214,13 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		options.onUnitUpdated?.(unitId);
 	};
 
-	const getWindOffset = (unitId: string) => {
+	const getUnitWindDrift = (unitId: string) => {
 		const specs = getUnitSpecs(sharedState.currentState.value.unitMap, unitId);
-		if (specs == null) return Vector.fromCartesianVector({ x: 0, y: 0 });
-		return Vector.fromAngularVector(sharedState.currentState.value.wind).scale(
-			specs.WIND_OFFSET
+		if (specs == null) return NO_WIND_DRIFT;
+		return getWindDrift(
+			Vector.fromAngularVector(sharedState.currentState.value.wind),
+			specs,
+			settings.value.windDriftMode
 		);
 	};
 
@@ -227,11 +240,10 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 			sharedState.currentState.value.unitMap,
 			selectedTargetUnit.id
 		);
-		const firingVector = resolvedArtillery.getRelativeOffset(resolvedTarget);
-		const firingVectorWithWind = firingVector.addVector(
-			getWindOffset(selectedArtilleryUnit.id).scale(-1)
+		return compensateForWind(
+			resolvedArtillery.getRelativeOffset(resolvedTarget),
+			getUnitWindDrift(selectedArtilleryUnit.id)
 		);
-		return firingVectorWithWind;
 	};
 
 	const editUnit = async (unitId: string) => {
@@ -377,15 +389,18 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		},
 		set(value: Vector) {
 			if (selectedFiringPair.value == null) return;
+			const windDrift = getUnitWindDrift(selectedFiringPair.value.artillery);
+			if (isWindTooStrong(windDrift)) {
+				throw new Error('Wind is too strong');
+			}
 			const artilleryPosition = getUnitResolvedVector(
 				sharedState.currentState.value.unitMap,
 				selectedFiringPair.value.artillery
 			);
-			const windOffset = getWindOffset(selectedFiringPair.value.artillery);
 			setUnitResolvedVector(
 				sharedState.currentState.value.unitMap,
 				selectedFiringPair.value.target,
-				artilleryPosition.addVector(value).addVector(windOffset)
+				artilleryPosition.addVector(applyWind(value, windDrift))
 			);
 			options.onUnitUpdated?.(selectedFiringPair.value.target);
 		},
@@ -461,68 +476,74 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		window.electronApi?.focusOverlay();
 	};
 
-	const windMultiplier = computed(() => {
-		const windMultipliers = Array.from(
-			new Set(
-				Object.keys(sharedState.currentState.value.unitMap)
-					.map(
-						(unitId) =>
-							getUnitSpecs(sharedState.currentState.value.unitMap, unitId)
-								?.WIND_OFFSET
-					)
-					.filter((windOffset) => windOffset != null)
-			)
-		);
-
-		if (windMultipliers.length === 1) return windMultipliers[0];
-		return undefined;
-	});
 	const assertCanEditWind = () => {
-		if (windMultiplier.value == null) {
+		const { unitMap } = sharedState.currentState.value;
+		if (!Object.keys(unitMap).some((unitId) => getUnitSpecs(unitMap, unitId))) {
 			throw new Error('No artillery unit with wind specs');
 		}
 	};
-	const editWind = async (
+	const confirmWindChange = (newWind: Vector) => {
+		const currentWind = Vector.fromAngularVector(
+			sharedState.currentState.value.wind
+		);
+		const change = currentWind.getRelativeOffset(newWind).distance;
+		if (
+			currentWind.distance === 0 ||
+			change <= SIGNIFICANT_WIND_CHANGE_IN_TIERS
+		) {
+			return true;
+		}
+
+		window.electronApi?.focusOverlay();
+		return confirm(
+			`This would change the wind from ${formatWind(currentWind)} to ${formatWind(newWind)}. Are you sure?`
+		);
+	};
+	const editWind = (
 		unitId: string,
 		firingSolution: Vector,
 		removeUnitAfter: boolean = true
 	) => {
-		assertCanEditWind();
-		const _windMultiplier = windMultiplier.value!;
 		const unit = sharedState.currentState.value.unitMap[unitId];
-		if (unit == null) return;
+		if (unit == null) return false;
 		if (unit.type !== UnitType.LandingZone) {
 			throw new Error('Only landing zones can update wind');
 		}
 		if (selectedFiringPair.value == null) {
 			throw new Error('No artillery found');
 		}
+		const specs = getUnitSpecs(
+			sharedState.currentState.value.unitMap,
+			selectedFiringPair.value.artillery
+		);
+		if (specs == null) {
+			throw new Error('The selected artillery has no wind specs');
+		}
 
 		const artilleryPosition = getUnitResolvedVector(
 			sharedState.currentState.value.unitMap,
 			selectedFiringPair.value.artillery
 		);
-		const predictedLandingPosition = artilleryPosition
-			.addVector(firingSolution)
-			.addVector(getWindOffset(selectedFiringPair.value.artillery));
-		const actualLandingPosition = getUnitResolvedVector(
+		const landingPosition = getUnitResolvedVector(
 			sharedState.currentState.value.unitMap,
 			unit.id
 		);
 
-		const windCorrection = predictedLandingPosition
-			.scale(-1)
-			.addVector(actualLandingPosition);
-
-		sharedState.currentState.value.wind = Vector.fromAngularVector(
-			sharedState.currentState.value.wind
-		).addVector(windCorrection.scale(1 / _windMultiplier)).angularVector;
+		const newWind = measureWind(
+			firingSolution,
+			artilleryPosition.getRelativeOffset(landingPosition),
+			specs,
+			settings.value.windDriftMode
+		);
+		if (!confirmWindChange(newWind)) return false;
+		sharedState.currentState.value.wind = newWind.angularVector;
 
 		if (removeUnitAfter) {
 			removeUnit(unitId);
 		}
 
 		options.onWindUpdated?.();
+		return true;
 	};
 
 	const resetWind = () => {
@@ -668,7 +689,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		addUnit,
 		removeUnit,
 		setUnitSource,
-		getWindOffset,
+		getUnitWindDrift,
 		getFiringVector,
 		calibrateWind,
 		editWind,

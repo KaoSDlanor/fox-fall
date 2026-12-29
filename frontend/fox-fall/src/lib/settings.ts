@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { WindDriftMode } from '@packages/data/dist/artillery/wind';
 import { MapSource } from '@packages/frontend-libs/dist/assets/images/hex-maps';
 import { isOverlay } from './is-overlay';
 
@@ -13,6 +14,18 @@ export enum BackdropMode {
 	Grid = 'overlay',
 }
 
+export enum RangeFinderMode {
+	None = 'none',
+	Circular = 'circular',
+	Detailed = 'detailed',
+}
+
+export enum SpreadMode {
+	None = 'none',
+	Circular = 'circular',
+	Detailed = 'detailed',
+}
+
 export const settings = ref({
 	lockPan: false,
 	lockRotate: true,
@@ -22,9 +35,11 @@ export const settings = ref({
 	backdropMode: isOverlay.value ? BackdropMode.Grid : BackdropMode.Map,
 	mapSource: MapSource.ImprovedMapModRustardKnightEdit,
 	userMode: UserMode.Advanced,
+	rangeFinderMode: RangeFinderMode.Detailed,
+	spreadMode: SpreadMode.Detailed,
+	windDriftMode: WindDriftMode.Fixed,
 
 	useNatoAlphabet: true,
-	showWindMeters: false,
 	toggleButtonScale: 1,
 	unitIconScale: 1,
 	fontScale: 1,

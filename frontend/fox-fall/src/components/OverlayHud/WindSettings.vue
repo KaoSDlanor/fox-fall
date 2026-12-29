@@ -44,27 +44,6 @@
 					"
 				/>
 			</div>
-			<div
-				class="Wind__information__item"
-				v-if="windMultiplier && settings.showWindMeters"
-			>
-				<label>Distance</label>
-				<DistanceInput
-					:model-value="
-						artillery.sharedState.currentState.value.wind.distance *
-						windMultiplier
-					"
-					@update:model-value="
-						artillery.sharedState.produceUpdate(() =>
-							withHandling(() => {
-								artillery.sharedState.currentState.value.wind.distance =
-									$event / windMultiplier!;
-								syncedRoom.updateWind();
-							})
-						)
-					"
-				/>
-			</div>
 			<PrimeButton
 				v-if="artillery.overlayOpen.value"
 				class="Wind__information__button"
@@ -120,32 +99,13 @@
 	import { withHandling } from '@packages/frontend-libs/dist/error';
 	import FoxDialog from '@packages/frontend-libs/dist/FoxDialog.vue';
 	import DirectionInput from '@packages/frontend-libs/dist/inputs/DirectionInput/DirectionInput.vue';
-	import DistanceInput from '@packages/frontend-libs/dist/inputs/DistanceInput.vue';
 	import NumberInput from '@packages/frontend-libs/dist/inputs/NumberInput.vue';
 	import { artillery, syncedRoom } from '@/lib/globals';
-	import { settings } from '@/lib/settings';
-	import { getUnitSpecs } from '@/lib/unit';
 	import { useFieldGroup } from '@/mixins/form';
 
 	const pinned = defineModel('pinned', { default: false, type: Boolean });
 	const directionInput = shallowRef<InstanceType<typeof DirectionInput>>(null!);
 	const tierInput = shallowRef<InstanceType<typeof NumberInput>>(null!);
-
-	const windMultiplier = computed(() => {
-		const windOffsets = Object.keys(
-			artillery.sharedState.currentState.value.unitMap
-		)
-			.map(
-				(unitId) =>
-					getUnitSpecs(artillery.sharedState.currentState.value.unitMap, unitId)
-						?.WIND_OFFSET
-			)
-			.filter((windOffset) => windOffset != null);
-		if (windOffsets.length > 0)
-			return windOffsets.reduce((a, b) => a + b, 0) / windOffsets.length;
-
-		return null;
-	});
 
 	useFieldGroup({
 		inputs: computed(() => [directionInput.value, tierInput.value]),
