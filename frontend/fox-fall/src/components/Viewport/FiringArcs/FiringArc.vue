@@ -49,23 +49,29 @@
 			</div>
 		</div>
 	</PositionedElement>
-	<template v-if="specs">
+	<template v-if="specs && settings.spreadMode !== SpreadMode.None">
 		<RangeFinder
 			v-if="settings.showMinMaxSpread"
 			:position="resolvedVectorTo"
 			:outer-radius="specs.MIN_SPREAD"
+			:firing-vector="firingVectorWithWind"
+			:wind-drift="spreadWindDrift"
 			:style="RangeFinderStyle.Transparent"
 		/>
 		<RangeFinder
 			v-if="currentSpread != null"
 			:position="resolvedVectorTo"
 			:outer-radius="currentSpread"
+			:firing-vector="firingVectorWithWind"
+			:wind-drift="spreadWindDrift"
 			:style="RangeFinderStyle.Spread"
 		/>
 		<RangeFinder
 			v-if="settings.showMinMaxSpread"
 			:position="resolvedVectorTo"
 			:outer-radius="specs.MAX_SPREAD"
+			:firing-vector="firingVectorWithWind"
+			:wind-drift="spreadWindDrift"
 			:style="RangeFinderStyle.Transparent"
 		/>
 	</template>
@@ -155,12 +161,13 @@
 
 <script setup lang="ts">
 	import { Vector } from '@packages/data/dist/artillery/vector';
+	import { compensateForWind } from '@packages/data/dist/artillery/wind';
 	import PositionedElement from '@packages/frontend-libs/dist/viewport/PositionedElement.vue';
 	import { RangeFinderStyle } from '@/components/Viewport/RangeFinders/enums';
 	import RangeFinder from '@/components/Viewport/RangeFinders/RangeFinder.vue';
 	import { LAYER } from '@/lib/constants/ui';
 	import { artillery } from '@/lib/globals';
-	import { settings } from '@/lib/settings';
+	import { settings, SpreadMode } from '@/lib/settings';
 	import {
 		getUnitLabel,
 		getUnitResolvedVector,
@@ -184,7 +191,17 @@
 	const firingVector = computed(() =>
 		resolvedVectorFrom.value.getRelativeOffset(resolvedVectorTo.value)
 	);
-	const firingVectorWithWind = computed(() => firingVector.value.addVector(artillery.getWindOffset(props.unitIdFrom).scale(-1)));
+	const windDrift = computed(() =>
+		artillery.getUnitWindDrift(props.unitIdFrom)
+	);
+	const firingVectorWithWind = computed(() =>
+		compensateForWind(firingVector.value, windDrift.value)
+	);
+	const spreadWindDrift = computed(() =>
+		settings.value.spreadMode === SpreadMode.Detailed
+			? windDrift.value
+			: undefined
+	);
 
 	const lineVector = computed(() =>
 		firingVector.value.scale(-artillery.viewport.value.resolvedZoom)

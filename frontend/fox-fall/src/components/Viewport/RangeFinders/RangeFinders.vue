@@ -1,9 +1,13 @@
 <template>
-	<div class="RangeFinders__container">
+	<div
+		class="RangeFinders__container"
+		v-if="settings.rangeFinderMode !== RangeFinderMode.None"
+	>
 		<RangeFinder
 			v-for="rangeFinder in rangeFinders"
 			:key="rangeFinder.unit.id"
-			:position="rangeFinder.resolvedPosition"
+			:position="rangeFinder.position"
+			:wind-drift="rangeFinder.windDrift"
 			:outer-radius="rangeFinder.specs.MAX_RANGE"
 			:inner-radius="rangeFinder.specs.MIN_RANGE"
 			:style="RangeFinderStyle.Artillery"
@@ -39,8 +43,10 @@
 		SpottingSpecs,
 	} from '@packages/data/dist/artillery/unit/constants';
 	import { UnitType, type Unit } from '@packages/data/dist/artillery/unit';
-	import type { Vector } from '@packages/data/dist/artillery/vector';
+	import { Vector } from '@packages/data/dist/artillery/vector';
+	import { applyWind, type WindDrift } from '@packages/data/dist/artillery/wind';
 	import { artillery } from '@/lib/globals';
+	import { RangeFinderMode, settings } from '@/lib/settings';
 	import {
 		getUnitResolvedVector,
 		getUnitSpecs,
@@ -56,7 +62,8 @@
 		const output: {
 			unit: Unit;
 			specs: ArtilleryPlatform;
-			resolvedPosition: Vector;
+			position: Vector;
+			windDrift?: WindDrift;
 		}[] = [];
 
 		for (const unitId of focusedUnitIds.value) {
@@ -67,15 +74,24 @@
 			const specs = getUnitSpecs(artillery.sharedState.currentState.value.unitMap, unitId);
 			if (specs == null) continue;
 
+			const position = getUnitResolvedVector(
+				artillery.sharedState.currentState.value.unitMap,
+				unit.id
+			);
+			const windDrift = artillery.getUnitWindDrift(unit.id);
+
+			const isDetailed =
+				settings.value.rangeFinderMode === RangeFinderMode.Detailed;
+
 			output.push({
 				unit,
 				specs,
-				resolvedPosition: getUnitResolvedVector(
-					artillery.sharedState.currentState.value.unitMap,
-					unit.id
-				).addVector(
-					artillery.getWindOffset(unit.id).scale(unit.type === UnitType.Artillery ? 1 : -1)
+				position: position.addVector(
+					isDetailed
+						? applyWind(Vector.zero(), windDrift)
+						: windDrift.offsetAtMaxRange
 				),
+				windDrift: isDetailed ? windDrift : undefined,
 			});
 		}
 

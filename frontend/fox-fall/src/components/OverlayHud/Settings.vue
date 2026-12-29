@@ -91,6 +91,18 @@
 								@update:model-value="saveSettings"
 							/>
 						</div>
+						<div class="Settings__row">
+							<label>Wind drift</label>
+							<FoxSelect
+								:options="WIND_DRIFT_OPTIONS"
+								v-model="settings.windDriftMode"
+								@update:model-value="saveSettings"
+							/>
+							<small class="Settings__note">
+								This setting doesn't sync to connected overlays. Connected users may
+								see different numbers if theirs is set differently.
+							</small>
+						</div>
 					</div>
 				</TabPanel>
 				<TabPanel value="grid">
@@ -137,14 +149,6 @@
 				<TabPanel value="interface">
 					<div class="Settings__content">
 						<div class="Settings__row">
-							<label>Show wind meters</label>
-							<PrimeCheckBox
-								binary
-								v-model="settings.showWindMeters"
-								@update:model-value="saveSettings"
-							/>
-						</div>
-						<div class="Settings__row">
 							<label>Firing arc label opacity</label>
 							<NumberInput
 								:model-value="Math.floor(settings.firingArcOpacity * 100)"
@@ -154,6 +158,36 @@
 								"
 								:fraction-digits="0"
 								:min="0"
+							/>
+						</div>
+						<div class="Settings__row">
+							<label>Range finder mode</label>
+							<FoxSelect
+								:options="
+									new Map(
+										Object.keys(RangeFinderMode).map((rangeFinderMode) => [
+											RangeFinderMode[rangeFinderMode as keyof typeof RangeFinderMode],
+											{ label: rangeFinderMode },
+										])
+									)
+								"
+								v-model="settings.rangeFinderMode"
+								@update:model-value="saveSettings"
+							/>
+						</div>
+						<div class="Settings__row">
+							<label>Spread mode</label>
+							<FoxSelect
+								:options="
+									new Map(
+										Object.keys(SpreadMode).map((spreadMode) => [
+											SpreadMode[spreadMode as keyof typeof SpreadMode],
+											{ label: spreadMode },
+										])
+									)
+								"
+								v-model="settings.spreadMode"
+								@update:model-value="saveSettings"
 							/>
 						</div>
 						<div class="Settings__row">
@@ -303,6 +337,14 @@
 			color: var(--color-muted);
 		}
 	}
+
+	.Settings__note {
+		grid-column: 2;
+		width: 0;
+		min-width: 100%;
+		color: var(--color-muted);
+		font-size: 0.85em;
+	}
 </style>
 
 <script setup lang="ts">
@@ -313,6 +355,7 @@
 	import TabList from 'primevue/tablist';
 	import TabPanel from 'primevue/tabpanel';
 	import TabPanels from 'primevue/tabpanels';
+	import { WindDriftMode } from '@packages/data/dist/artillery/wind';
 	import { KeyboardCommand } from '@packages/data/dist/keyboard-config';
 	import type { UpdateConfig } from '@packages/data/dist/update-config';
 	import { MapSource } from '@packages/frontend-libs/dist/assets/images/hex-maps';
@@ -324,10 +367,18 @@
 	import { artillery } from '@/lib/globals';
 	import {
 		BackdropMode,
+		RangeFinderMode,
 		saveSettings,
 		settings,
+		SpreadMode,
 		// UserMode,
 	} from '@/lib/settings';
+
+	const WIND_DRIFT_OPTIONS = new Map([
+		[WindDriftMode.Fixed, { label: 'Fixed' }],
+		[WindDriftMode.SquareRoot, { label: 'Square root (experimental)' }],
+		[WindDriftMode.Proportional, { label: 'Proportional (experimental)' }],
+	]);
 
 	const visible = defineModel('visible', { default: false, type: Boolean });
 	const pinned = defineModel('pinned', { default: false, type: Boolean });
