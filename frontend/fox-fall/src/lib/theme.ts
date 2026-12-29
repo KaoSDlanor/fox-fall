@@ -4,11 +4,11 @@ import Aura from '@primeuix/themes/aura';
 export const theme = definePreset(Aura, {
 	primitive: {
 		borderRadius: {
-			xs: '2px',
-			sm: '3px',
-			md: '3px',
-			lg: '4px',
-			xl: '5px',
+			xs: '0',
+			sm: '0',
+			md: '0',
+			lg: '0',
+			xl: '0',
 		},
 		green: {
 			200: '#c3dfba',
@@ -78,12 +78,17 @@ export const theme = definePreset(Aura, {
 		dock: {
 			root: {
 				background: '{content.background}',
-				borderColor: '{content.border.color}',
+				borderColor: 'var(--color-edge)',
 				padding: '0.2rem',
 			},
 			item: {
 				padding: '0.05rem',
 				size: '2.3rem',
+			},
+		},
+		popover: {
+			root: {
+				borderColor: 'var(--color-edge)',
 			},
 		},
 		tabs: {

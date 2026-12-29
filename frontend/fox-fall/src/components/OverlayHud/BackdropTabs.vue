@@ -20,12 +20,13 @@
 
 	.BackdropTabs__container {
 		display: flex;
-		border-radius: 0 0 0.25rem 0.25rem;
+		@include surface.cut-corners(0 0 0.6em 0.6em);
 		@include surface.floating-panel();
 		border-top: none;
 
 		.BackdropTabs__tab {
 			border-radius: 0;
+			corner-shape: inherit;
 			font-size: 0.8em;
 			--p-button-padding-x: 1.1em;
 			--p-button-padding-y: 0.45em;
@@ -36,8 +37,12 @@
 			&:last-child {
 				border-bottom-right-radius: inherit;
 			}
-			&[aria-selected='true'] {
-				box-shadow: inset 0 -2px constants.$accent;
+			&[aria-selected='true']::after {
+				content: '';
+				position: absolute;
+				inset: auto 0 0;
+				height: 2px;
+				background: constants.$accent;
 			}
 		}
 	}

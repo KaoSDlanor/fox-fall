@@ -130,6 +130,7 @@
 		user-select: none;
 
 		transform: translate(-50%, -50%);
+		will-change: transform;
 	}
 
 	.RadialMenu__layer {

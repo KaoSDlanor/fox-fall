@@ -50,11 +50,14 @@
 </template>
 
 <style lang="scss">
+	$field_padding: 0.2em;
+
 	.FiringSolutionInputs__container {
 		display: flex;
 		flex-direction: row;
 		gap: 0.65em;
 
+		font-family: var(--font-numbers);
 		font-weight: 600;
 		line-height: 1.2;
 	}
@@ -62,21 +65,17 @@
 	.FiringSolutionInputs__field {
 		> label:first-child {
 			display: block;
+			margin-bottom: 0.25em;
 			color: var(--color-muted);
 			font-size: 0.5em;
 			font-weight: 400;
 			white-space: nowrap;
 		}
 
-		.FoxText__container {
-			margin-left: -0.15em;
-			background: none;
-		}
-
 		.FoxText__input {
 			field-sizing: content;
 			min-width: 2.5em;
-			padding: 0 0.1em;
+			padding: 0.1em $field_padding;
 			font-weight: inherit;
 			line-height: inherit;
 		}
@@ -103,6 +102,7 @@
 	}
 
 	.FiringSolutionInputs__rounded-distance {
+		padding: 0 calc($field_padding + 1px);
 		pointer-events: none;
 		white-space: nowrap;
 
@@ -114,7 +114,7 @@
 	.FiringSolutionInputs__field:not(.FiringSolutionInputs__field--editing)
 		.FiringSolutionInputs__distance
 		.FoxText__input {
-		color: transparent;
+		opacity: 0;
 	}
 </style>
 

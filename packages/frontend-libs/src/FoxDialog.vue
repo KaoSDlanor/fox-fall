@@ -48,7 +48,10 @@
 					<PrimeButton
 						v-if="!props.disableMove"
 						class="FoxDialog__header-action"
-						:class="{ 'FoxDialog__header-action--persistent': anchorMenuOpen }"
+						:class="{
+							'FoxDialog__header-action--persistent': anchorMenuOpen,
+							'FoxDialog__header-action--active': lockedAnchor,
+						}"
 						variant="text"
 						:severity="lockedAnchor ? undefined : 'secondary'"
 						:popovertarget="anchorMenuId"
@@ -59,13 +62,17 @@
 					<PrimeButton
 						v-if="!props.disablePin"
 						class="FoxDialog__header-action"
-						:class="{ 'FoxDialog__header-action--persistent': pinned }"
+						:class="{
+							'FoxDialog__header-action--persistent': pinned,
+							'FoxDialog__header-action--active': pinned,
+						}"
 						variant="text"
 						:severity="pinned ? undefined : 'secondary'"
 						@pointerdown="pinned = !pinned"
 						:title="pinned ? 'Unpin' : 'Pin (show while overlay is closed)'"
 					>
-						<i class="pi pi-thumbtack" />
+						<ThumbtackFilledIcon v-if="pinned" />
+						<i v-else class="pi pi-thumbtack" />
 					</PrimeButton>
 					<PrimeButton
 						v-if="!pinned && !props.disableClose"
@@ -118,7 +125,7 @@
 		font-size: calc(0.7em);
 
 		color: var(--color-primary);
-		border-radius: 0.35em;
+		@include surface.cut-corners(0 1em 0 0);
 		@include surface.floating-panel();
 
 		&:focus,
@@ -163,22 +170,43 @@
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		justify-content: space-between;
 
-		border-bottom: 1px solid constants.$line;
+		color: constants.$marking;
+		border-bottom: 2px solid;
 
 		margin: 0;
-		padding: 0.35em 0.4em 0.35em 0.8em;
+		padding: 0.35em 1.1em 0.35em 0.8em;
 		min-height: 2.6em;
 		gap: 0.5em;
 		cursor: grab;
 
+		font-family: constants.$title_font;
 		font-size: 1em;
-		font-weight: 600;
+		font-weight: 400;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
 		user-select: none;
+
+		&::before {
+			content: "";
+			flex: none;
+			width: 1.2em;
+			height: 0.85em;
+			background: repeating-linear-gradient(
+				90deg,
+				currentColor 0 0.26em,
+				transparent 0.26em 0.47em
+			);
+			transform: skewX(-20deg);
+		}
+
+		.icon {
+			color: inherit;
+		}
 	}
 
 	.FoxDialog__header-actions {
+		margin-left: auto;
 		display: flex;
 		flex-direction: row;
 		align-items: center;
@@ -239,6 +267,7 @@
 	import { computed, CSSProperties, ref, shallowRef, useId, watch } from "vue";
 	import { uiDisabled } from "@/globals/ui-disabled";
 	import AnchorIcon from "@/icons/AnchorIcon.vue";
+	import ThumbtackFilledIcon from "@/icons/ThumbtackFilledIcon.vue";
 	import AnchorIndicator from "./dialog/AnchorIndicator.vue";
 	import AnchorMenu from "./dialog/AnchorMenu.vue";
 	import {

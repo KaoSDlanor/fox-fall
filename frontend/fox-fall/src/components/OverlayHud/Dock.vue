@@ -49,9 +49,23 @@
 
 <style lang="scss">
 	@use '@packages/frontend-libs/src/styles/constants' as constants;
+	@use '@packages/frontend-libs/src/styles/mixins/surface' as surface;
 
-	.p-dock-list-container {
-		box-shadow: constants.$floating_shadow;
+	$corner_cut: 0.7rem;
+
+	.p-dock {
+		.p-dock-list-container {
+			@include surface.cut-corners($corner_cut $corner_cut 0 0);
+			box-shadow: constants.$floating_shadow;
+		}
+
+		.p-dock-item:first-child .Dock__button {
+			@include surface.cut-corners($corner_cut 0 0 0);
+		}
+
+		.p-dock-item:last-child .Dock__button {
+			@include surface.cut-corners(0 $corner_cut 0 0);
+		}
 	}
 
 	.Dock__button {

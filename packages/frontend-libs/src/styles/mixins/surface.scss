@@ -2,7 +2,7 @@
 
 @mixin panel() {
 	background: constants.$panel;
-	border: 1px solid constants.$line;
+	border: 1px solid constants.$edge;
 }
 
 @mixin floating-panel() {
@@ -10,10 +10,16 @@
 	box-shadow: constants.$floating_shadow;
 }
 
+@mixin cut-corners($radius) {
+	border-radius: $radius;
+	corner-shape: bevel;
+}
+
 @mixin field() {
 	background: constants.$field;
 	border: 1px solid transparent;
-	border-radius: 0.2em;
+	border-radius: constants.$field_radius;
+	box-shadow: constants.$field_shadow;
 	transition: border-color 0.1s ease-in-out;
 }
 

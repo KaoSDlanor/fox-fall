@@ -22,7 +22,6 @@
 		align-items: center;
 
 		color: var(--color-primary);
-		border-radius: 0.2em;
 		@include surface.panel();
 
 		font-size: calc(0.38 * var(--button-size));

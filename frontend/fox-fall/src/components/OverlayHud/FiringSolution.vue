@@ -67,6 +67,29 @@
 	.FiringSolution__dialog {
 		top: auto;
 		right: auto;
+
+		.FoxDialog__header {
+			--p-button-text-primary-hover-background: var(--color-highlight);
+			--p-button-text-primary-active-background: var(--color-highlight);
+			--p-button-text-secondary-color: rgba(0, 0, 0, 0.6);
+			--p-button-text-secondary-hover-background: rgba(0, 0, 0, 0.15);
+
+			color: var(--color-primary-contrast);
+			background: var(--color-selected);
+			border-bottom-color: transparent;
+
+			&::before {
+				display: none;
+			}
+
+			img {
+				filter: brightness(0);
+			}
+		}
+
+		.FoxDialog__header-action--active {
+			background: var(--color-panel);
+		}
 	}
 
 	.FiringSolution__pair {
@@ -76,7 +99,6 @@
 		gap: 0.4em;
 
 		.pi {
-			color: var(--color-muted);
 			font-size: 0.8em;
 		}
 	}

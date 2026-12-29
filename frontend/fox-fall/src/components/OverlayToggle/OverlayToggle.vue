@@ -56,7 +56,7 @@
 		height: var(--button-size);
 		padding: 0;
 		@include surface.panel();
-		border-radius: calc(0.08 * var(--button-size));
+		border-radius: 0;
 		cursor: pointer;
 		pointer-events: auto;
 	}
