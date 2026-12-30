@@ -225,7 +225,7 @@
 							/>
 						</div>
 						<div class="Settings__row">
-							<label>Screenshot/map opacity</label>
+							<label>Screenshot opacity</label>
 							<NumberInput
 								:model-value="Math.floor(settings.screenshotOpacity * 100)"
 								@update:model-value="
