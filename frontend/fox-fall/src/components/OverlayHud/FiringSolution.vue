@@ -105,11 +105,15 @@
 	}
 
 	.FiringSolution__information {
+		box-sizing: border-box;
+		width: 21em;
 		padding: 0.6em 0.8em;
-	}
 
-	.FiringSolution__inputs {
-		font-size: 2em;
+		.FiringSolution__inputs {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			font-size: 2em;
+		}
 	}
 
 	.FiringSolution__exact {
