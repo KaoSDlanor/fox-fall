@@ -12,6 +12,7 @@ const POLL_CHECK_INTERVAL = 1_000;
 type HexRequest = {
 	state: 'loading' | 'loaded' | 'failed';
 	finishedAt?: number;
+	updatedAt?: number;
 };
 
 export type WarMapDataOptions = {
@@ -33,7 +34,8 @@ export function useWarMapData(options: WarMapDataOptions) {
 	const nextPollAt = computed(() => lastPollAt.value + pollInterval);
 
 	const load = async (requestedShard: Shard, hex: Hex) => {
-		const request: HexRequest = { state: 'loading' };
+		const updatedAt = requests.get(hex)?.updatedAt;
+		const request: HexRequest = { state: 'loading', updatedAt };
 		requests.set(hex, request);
 		const isOutdated = () => requests.get(hex) !== request;
 
@@ -42,11 +44,12 @@ export function useWarMapData(options: WarMapDataOptions) {
 			const newMapData = await getMapData(requestedShard, mapName, isDynamic);
 			if (isOutdated()) return;
 			mapData.value[mapName] = newMapData;
-			requests.set(hex, { state: 'loaded', finishedAt: Date.now() });
+			const now = Date.now();
+			requests.set(hex, { state: 'loaded', finishedAt: now, updatedAt: now });
 		} catch (error) {
 			console.error(error);
 			if (isOutdated()) return;
-			requests.set(hex, { state: 'failed', finishedAt: Date.now() });
+			requests.set(hex, { state: 'failed', finishedAt: Date.now(), updatedAt });
 		}
 	};
 
@@ -75,4 +78,41 @@ export function useWarMapData(options: WarMapDataOptions) {
 	});
 	watch([shard, hexes], update, { immediate: true });
 	useIntervalFn(update, POLL_CHECK_INTERVAL);
+
+	const currentRequests = computed(() =>
+		hexes.value.flatMap((hex) => requests.get(hex) ?? [])
+	);
+
+	return { currentRequests, lastPollAt, nextPollAt, poll };
+}
+
+export type WarMapDataStatus = {
+	state: 'unused' | HexRequest['state'];
+	updatedAt?: number;
+	lastPollAt?: number;
+	nextPollAt?: number;
+};
+
+export function getWarMapDataStatus(
+	sources: ReturnType<typeof useWarMapData>[]
+): WarMapDataStatus {
+	const usedSources = sources.filter(
+		({ currentRequests }) => currentRequests.value.length > 0
+	);
+	const requests = usedSources.flatMap(
+		({ currentRequests }) => currentRequests.value
+	);
+	const hasState = (state: HexRequest['state']) =>
+		requests.some((request) => request.state === state);
+	const updateTimes = requests.flatMap(({ updatedAt }) => updatedAt ?? []);
+	const [nextSource] = usedSources.sort(
+		(sourceA, sourceB) => sourceA.nextPollAt.value - sourceB.nextPollAt.value
+	);
+	return {
+		state:
+			(['loading', 'failed', 'loaded'] as const).find(hasState) ?? 'unused',
+		updatedAt: updateTimes.length > 0 ? Math.max(...updateTimes) : undefined,
+		lastPollAt: nextSource?.lastPollAt.value,
+		nextPollAt: nextSource?.nextPollAt.value,
+	};
 }

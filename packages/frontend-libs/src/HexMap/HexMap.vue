@@ -25,7 +25,7 @@
 	import type { MapSource } from '@/assets/images/hex-maps';
 	import { injectViewport } from '@/viewport/viewport';
 	import { useHexMap } from './hex-map';
-	import { useWarMapData } from './war-map-data';
+	import { getWarMapDataStatus, useWarMapData } from './war-map-data';
 
 	const props = defineProps<{
 		mapSource?: MapSource;
@@ -85,7 +85,7 @@
 	onMounted(render);
 
 	const shard = computed(() => props.shard);
-	useWarMapData({
+	const dynamicData = useWarMapData({
 		shard,
 		hexes: computed(() =>
 			props.pauseUpdates ? [] : hexesUsingDynamicData.value
@@ -94,7 +94,7 @@
 		pollInterval: DYNAMIC_DATA_POLL_INTERVAL,
 		mapData: dynamicMapData,
 	});
-	useWarMapData({
+	const staticData = useWarMapData({
 		shard,
 		hexes: computed(() =>
 			props.pauseUpdates ? [] : hexesUsingStaticData.value
@@ -103,4 +103,11 @@
 		pollInterval: STATIC_DATA_POLL_INTERVAL,
 		mapData: staticMapData,
 	});
+
+	const dataSources = [dynamicData, staticData];
+	const dataStatus = computed(() => getWarMapDataStatus(dataSources));
+	const refreshData = () => {
+		for (const { poll } of dataSources) poll();
+	};
+	defineExpose({ dataStatus, refreshData });
 </script>

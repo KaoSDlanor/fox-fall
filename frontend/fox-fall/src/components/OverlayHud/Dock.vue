@@ -14,7 +14,7 @@
 							withHandling(() => item.command())
 						)
 				"
-				@pointerenter="(event) => (tooltip = { label: item.label, event })"
+				@pointerenter="(event) => (tooltip = { itemKey: item.key, event })"
 				@pointerleave="tooltip = null"
 			>
 				<i v-for="icon in item.icons" :class="icon" />
@@ -22,6 +22,7 @@
 					v-for="iconComponent in item.iconComponents"
 					:is="iconComponent"
 				/>
+				<MapDataCountdown v-if="item.key === mapDataItem.key" />
 			</PrimeButton>
 		</template>
 	</PrimeDock>
@@ -31,7 +32,7 @@
 		:dismissable="false"
 		append-to=".App__container"
 	>
-		{{ tooltip?.label }}
+		{{ tooltipLabel }}
 	</PrimePopover>
 
 	<Settings
@@ -83,7 +84,7 @@
 			height: 1.1em;
 		}
 
-		> :not(:first-child) {
+		> :not(:first-child, .MapDataCountdown__bar) {
 			position: absolute;
 			top: 50%;
 			left: 50%;
@@ -95,16 +96,19 @@
 <script setup lang="ts">
 	import { withHandling } from '@packages/frontend-libs/dist/error';
 	import GridIcon from '@packages/frontend-libs/dist/icons/GridIcon.vue';
+	import MapDataCountdown from '@/components/OverlayHud/MapDataCountdown.vue';
 	import Settings from '@/components/OverlayHud/Settings.vue';
 	import SyncSettings from '@/components/OverlayHud/SyncSettings.vue';
 	import {
 		artillery,
+		hexMap,
 		interfaceVisibility,
 		serverConnection,
 		syncedRoom,
 	} from '@/lib/globals';
 	import { BackdropMode, isTransparent, settings } from '@/lib/settings';
 	import { ServerConnectionState } from '@/mixins/server-connection';
+	import { refAutoReset } from '@vueuse/core';
 	import PrimeButton from 'primevue/button';
 	import PrimeDock from 'primevue/dock';
 	import PrimePopover from 'primevue/popover';
@@ -113,7 +117,12 @@
 	const primePopover = shallowRef<InstanceType<typeof PrimePopover> | null>(
 		null
 	);
-	const tooltip = shallowRef<{ label: string; event: MouseEvent } | null>(null);
+	const tooltip = shallowRef<{ itemKey: string; event: MouseEvent } | null>(
+		null
+	);
+	const tooltipLabel = computed(
+		() => items.value.find(({ key }) => key === tooltip.value?.itemKey)?.label
+	);
 	watch(
 		() => tooltip.value,
 		() => {
@@ -238,6 +247,46 @@
 				!interfaceVisibility.value.syncSettings),
 	}));
 
+	const mapDataState = computed(
+		() => hexMap.value?.dataStatus.state ?? 'unused'
+	);
+	const mapDataUpdatedAt = computed(() => hexMap.value?.dataStatus.updatedAt);
+	// Loading can take just a few milliseconds, too short to notice
+	const showMapDataLoading = refAutoReset(false, 500);
+	watch(mapDataState, (state) => {
+		if (state === 'loading') showMapDataLoading.value = true;
+	});
+	const mapDataItem = computed<Item>(() => {
+		const item = {
+			key: 'map-data',
+			icons: ['pi pi-globe'],
+			severity: 'secondary',
+			command: () => hexMap.value?.refreshData(),
+		};
+		if (mapDataState.value === 'loading' || showMapDataLoading.value) {
+			return {
+				...item,
+				label: 'Loading map data',
+				icons: ['pi pi-spinner pi-spin'],
+			};
+		}
+		if (mapDataState.value === 'failed') {
+			return {
+				...item,
+				label: 'Failed to load map data, click to try again',
+				severity: 'danger',
+			};
+		}
+		if (mapDataState.value === 'unused') {
+			return { ...item, label: 'No map data in use' };
+		}
+		const updateTime = new Date(mapDataUpdatedAt.value!).toLocaleTimeString();
+		return {
+			...item,
+			label: `Map data updated at ${updateTime}, click to refresh`,
+		};
+	});
+
 	const items = computed<Item[]>(() => {
 		const output = [
 			readyToFireItem.value,
@@ -265,6 +314,9 @@
 			isTransparent.value
 		) {
 			output.unshift(calibrateGridItem.value, screenshotItem.value);
+		}
+		if (settings.value.backdropMode === BackdropMode.Map) {
+			output.splice(1, 0, mapDataItem.value);
 		}
 
 		return output;

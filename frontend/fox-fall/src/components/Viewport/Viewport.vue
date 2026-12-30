@@ -1,6 +1,7 @@
 <template>
 	<HexMap
 		v-if="settings.backdropMode === BackdropMode.Map"
+		:ref="(el) => (hexMap = el as InstanceType<typeof HexMap> | null)"
 		:map-source="settings.mapSource"
 		:shard="settings.shard"
 		:show-icons="settings.showMapIcons"
@@ -27,7 +28,7 @@
 	import RangeFinders from '@/components/Viewport/RangeFinders/RangeFinders.vue';
 	import Units from '@/components/Viewport/Units/Units.vue';
 	import FiringArcs from '@/components/Viewport/FiringArcs/FiringArcs.vue';
-	import { artillery } from '@/lib/globals';
+	import { artillery, hexMap } from '@/lib/globals';
 	import { settings } from '@/lib/settings';
 	import { BackdropMode } from '@/lib/settings';
 
