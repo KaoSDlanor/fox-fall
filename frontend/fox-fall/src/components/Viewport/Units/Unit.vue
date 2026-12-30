@@ -156,7 +156,7 @@
 			artillery.overlayOpen.value,
 		set: (value) => {
 			if (value) {
-				artillery.selectedUnit.value = unit.value.id;
+				artillery.selectUnit(unit.value.id);
 			} else if (artillery.selectedUnit.value === unit.value.id) {
 				artillery.selectedUnit.value = null;
 			}

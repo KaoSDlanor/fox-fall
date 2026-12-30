@@ -34,7 +34,9 @@
 						:is="props.options.get(value)!.icon"
 						class="FoxSelect__icon"
 					/>
-					{{ props.options.get(value)?.label }}
+					<span class="FoxSelect__label-text">{{
+						props.options.get(value)?.label
+					}}</span>
 				</template>
 			</slot>
 		</span>
@@ -215,7 +217,7 @@
 		margin: 0;
 		padding: 0.125em;
 		gap: 0.125em;
-		border-radius: 0.2em;
+		border-radius: constants.$field_radius;
 
 		transition: transform 0.1s ease-in-out;
 		transition-behavior: allow-discrete;
@@ -232,7 +234,7 @@
 
 		.FoxSelect__option:hover,
 		.FoxSelect__option.FoxSelect__option--focused {
-			background: constants.$field;
+			background: constants.$highlight;
 			outline: none;
 		}
 

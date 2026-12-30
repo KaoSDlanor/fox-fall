@@ -13,8 +13,14 @@ $selected_background: $dark;
 $panel: var(--color-panel, #{$dark});
 $field: var(--color-field, #333333);
 $line: var(--color-line, #{$semidark});
+$edge: var(--color-edge, #{$line});
+$highlight: var(--color-highlight, #{$field});
+$marking: var(--color-marking, #{$semilight});
 $muted: var(--color-muted, #{$medium});
 $accent: var(--color-selected, #{$selected_foreground});
+$field_shadow: var(--field-shadow, none);
+$field_radius: var(--field-radius, 0.2em);
+$title_font: var(--font-title, inherit);
 $floating_shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.45);
 
 $border_color_1: $medium;

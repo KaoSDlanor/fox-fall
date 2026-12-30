@@ -45,7 +45,6 @@
 
 	.AnchorMenu__container {
 		padding: 0.6em;
-		border-radius: 0.35em;
 		@include surface.floating-panel();
 
 		&:popover-open {
@@ -80,7 +79,7 @@
 
 		background: constants.$field;
 		border: 1px solid constants.$line;
-		border-radius: 0.2em;
+		border-radius: constants.$field_radius;
 	}
 
 	.AnchorMenu__option {
@@ -96,7 +95,7 @@
 		height: 1em;
 		box-sizing: border-box;
 		border: 1px solid constants.$muted;
-		border-radius: 0.15em;
+		border-radius: constants.$field_radius;
 
 		.AnchorMenu__option:hover & {
 			background: constants.$muted;

@@ -6,6 +6,21 @@
 	/>
 </template>
 
+<style lang="scss">
+	.RadialMenu__option-intermediate {
+		background: linear-gradient(
+			90deg,
+			var(--p-surface-800),
+			var(--p-surface-900)
+		);
+	}
+
+	.RadialMenu__center-inner {
+		background: var(--color-panel);
+		border: 2px solid var(--color-marking);
+	}
+</style>
+
 <script setup lang="ts">
 	import { Unit, UnitType } from '@packages/data/dist/artillery/unit';
 	import {
@@ -26,8 +41,8 @@
 
 	export type Payload = Pick<
 		Unit,
-		'type' | 'ammunition' | 'platform' | 'spottingType' | 'targetId'
-	>;
+		'type' | 'ammunition' | 'platform' | 'spottingType'
+	> & { targetId?: string };
 
 	const emit = defineEmits<{
 		(e: 'cancel'): void;

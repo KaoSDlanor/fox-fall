@@ -1,4 +1,6 @@
 <template>
+	<ContextRadialWarmUp />
+
 	<BitmapDisplay
 		v-show="
 			artillery.overlayOpen.value &&
@@ -172,6 +174,7 @@
 	import ContextRadial, {
 		type Payload,
 	} from '@/components/inputs/ContextRadial.vue';
+	import ContextRadialWarmUp from '@/components/inputs/ContextRadialWarmUp.vue';
 	import OverlayHud from '@/components/OverlayHud/OverlayHud.vue';
 	import OverlayToggle from '@/components/OverlayToggle/OverlayToggle.vue';
 	import Viewport from '@/components/Viewport/Viewport.vue';
@@ -221,6 +224,7 @@
 			artillery.selectedUnit.value || undefined,
 			payload
 		);
+		if (payload.targetId != null) artillery.chooseFiringUnit(payload.targetId);
 
 		contextMenuPosition.value = null;
 	};

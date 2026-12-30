@@ -117,6 +117,8 @@
 	}
 
 	.Hud__viewport-controls {
+		$corner_cut: 0.8rem;
+
 		position: fixed;
 		top: 0.35em;
 		right: 0.35em;
@@ -125,8 +127,12 @@
 		gap: 0.1rem;
 		padding: 0.2rem;
 
-		border-radius: 0.25rem;
+		@include surface.cut-corners(0 $corner_cut 0 0);
 		@include surface.floating-panel();
+
+		.Dock__button:last-child {
+			@include surface.cut-corners(0 $corner_cut 0 0);
+		}
 	}
 </style>
 

@@ -31,7 +31,6 @@ import {
 	getUnitSpecs,
 	setUnitResolvedVector,
 } from '@/lib/unit';
-import { usePrimaryUnitsByType } from './focused-units';
 import { useViewportControl } from './viewport-control';
 import { useUnitSet } from './unit-group';
 
@@ -71,6 +70,24 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 			flush: 'sync',
 		}
 	);
+	const chosenUnitByType = ref<Partial<Record<UnitType, Unit['id']>>>({});
+	const chooseFiringUnit = (unitId: Unit['id']) => {
+		const unit = sharedState.currentState.value.unitMap[unitId];
+		if (unit != null) chosenUnitByType.value[unit.type] = unitId;
+	};
+	const getFiringUnit = (type: UnitType.Artillery | UnitType.Target) => {
+		const units = Object.values(sharedState.currentState.value.unitMap).filter(
+			(unit) => unit.type === type
+		);
+		return (
+			units.find((unit) => unit.id === chosenUnitByType.value[type]) ?? units[0]
+		);
+	};
+	const selectUnit = (unitId: Unit['id']) => {
+		selectedUnit.value = unitId;
+		chooseFiringUnit(unitId);
+	};
+
 	const pinnedUnits = useUnitSet();
 	const highlightedUnits = useUnitSet();
 	const draggingUnits = useUnitSet();
@@ -99,7 +116,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		event?: PointerEvent,
 		vector?: Ref<Vector>,
 		parentUnitId?: string,
-		specs?: Pick<Unit, 'ammunition' | 'platform' | 'spottingType' | 'targetId'>
+		specs?: Pick<Unit, 'ammunition' | 'platform' | 'spottingType'>
 	) => {
 		if (vector == null) {
 			vector = ref(
@@ -138,7 +155,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		}
 
 		sharedState.currentState.value.unitMap[newUnit.value.id] = newUnit.value;
-		selectedUnit.value = newUnit.value.id;
+		selectUnit(newUnit.value.id);
 		options.onUnitUpdated?.(newUnit.value.id);
 
 		return newUnit;
@@ -247,7 +264,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 	};
 
 	const editUnit = async (unitId: string) => {
-		selectedUnit.value = unitId;
+		selectUnit(unitId);
 		await nextTick();
 		const visibleInput = document.querySelector(
 			`.UnitSettings__dialog[aria-unit-id="${unitId}"] .DistanceInput__container input`
@@ -260,6 +277,14 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		return currentScope.run(() => {
 			return until(computed(() => selectedUnit.value !== unitId)).toBe(true);
 		});
+	};
+
+	const getSightedTarget = () => {
+		const firingTarget = getFiringUnit(UnitType.Target);
+		if (firingTarget?.parentId != null) return firingTarget;
+		return Object.values(sharedState.currentState.value.unitMap).find(
+			(unit) => unit.type === UnitType.Target && unit.parentId != null
+		);
 	};
 
 	const calibrateWind = async () => {
@@ -276,81 +301,26 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 			return editUnit(existingLandingZone);
 		}
 
-		const availableUnits = Object.keys(
-			sharedState.currentState.value.unitMap
-		).filter(
-			(unitId) =>
-				sharedState.currentState.value.unitMap[unitId].type ===
-					UnitType.Target &&
-				sharedState.currentState.value.unitMap[unitId].parentId != null
-		);
-		if (
-			selectedUnit.value != null &&
-			sharedState.currentState.value.unitMap[selectedUnit.value]?.type ===
-				UnitType.Target &&
-			sharedState.currentState.value.unitMap[selectedUnit.value].parentId !=
-				null
-		) {
-			availableUnits.unshift(selectedUnit.value);
-		} else if (selectedUnit.value != null) {
-			availableUnits.push(selectedUnit.value);
-		}
-
-		let baseUnit = availableUnits[0];
-		if (baseUnit == null) {
+		const target = getSightedTarget();
+		const parentUnitId = target?.parentId ?? selectedUnit.value;
+		if (parentUnitId == null) {
 			throw new Error('No available target unit found');
-		}
-		const originalBaseUnit = baseUnit;
-		if (
-			baseUnit != null &&
-			sharedState.currentState.value.unitMap[baseUnit] != null &&
-			sharedState.currentState.value.unitMap[baseUnit].type ===
-				UnitType.Target &&
-			sharedState.currentState.value.unitMap[baseUnit].parentId != null
-		) {
-			baseUnit = sharedState.currentState.value.unitMap[baseUnit].parentId!;
 		}
 
 		const newUnit = addUnit(
 			UnitType.LandingZone,
 			undefined,
 			undefined,
-			baseUnit
+			parentUnitId
 		);
 		// TODO : move selectUnitOnDeletion to a map outside of the shared state
-		newUnit.value.selectUnitOnDeletion = originalBaseUnit ?? baseUnit;
+		newUnit.value.selectUnitOnDeletion = target?.id ?? parentUnitId;
 		await editUnit(newUnit.value.id);
 		removeUnit(newUnit.value.id);
 	};
 
 	const editTarget = async () => {
-		const targets = Object.keys(sharedState.currentState.value.unitMap)
-			.filter(
-				(unitId) =>
-					sharedState.currentState.value.unitMap[unitId].type ===
-						UnitType.Target &&
-					sharedState.currentState.value.unitMap[unitId].parentId != null
-			)
-			.sort((targetA, targetB) => {
-				const selectedUnitPreference =
-					(selectedUnit.value === targetA ? -1 : 1) -
-					(selectedUnit.value === targetB ? -1 : 1);
-				if (selectedUnitPreference !== 0) return selectedUnitPreference;
-				const isPinnedPreference =
-					(pinnedUnits.value.has(targetA) ? -1 : 1) -
-					(pinnedUnits.value.has(targetB) ? -1 : 1);
-				if (isPinnedPreference !== 0) return isPinnedPreference;
-				const hasParentPreference =
-					(sharedState.currentState.value.unitMap[targetA].parentId != null
-						? -1
-						: 1) -
-					(sharedState.currentState.value.unitMap[targetB].parentId != null
-						? -1
-						: 1);
-				if (hasParentPreference !== 0) return hasParentPreference;
-				return targetA.localeCompare(targetB);
-			});
-		const target = targets[0];
+		const target = getSightedTarget();
 		if (target == null) {
 			throw new Error(
 				Object.keys(sharedState.currentState.value.unitMap).some(
@@ -362,21 +332,14 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 					: 'No target unit found'
 			);
 		}
-		return editUnit(target);
+		return editUnit(target.id);
 	};
 
-	const primaryUnitsByType = usePrimaryUnitsByType();
-
 	const selectedFiringPair = computed(() => {
-		if (
-			primaryUnitsByType.value[UnitType.Artillery] == null ||
-			primaryUnitsByType.value[UnitType.Target] == null
-		)
-			return undefined;
-		return {
-			artillery: primaryUnitsByType.value[UnitType.Artillery].id,
-			target: primaryUnitsByType.value[UnitType.Target].id,
-		};
+		const artilleryUnit = getFiringUnit(UnitType.Artillery);
+		const targetUnit = getFiringUnit(UnitType.Target);
+		if (artilleryUnit == null || targetUnit == null) return undefined;
+		return { artillery: artilleryUnit.id, target: targetUnit.id };
 	});
 
 	const selectedFiringVector = computed({
@@ -462,10 +425,10 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		}
 
 		const pinnedInput = document.querySelector<HTMLInputElement>(
-			'.OverlayFiringSolution__container input'
+			'.OverlayFiringSolution__container .DistanceInput__container input'
 		);
 		const dialogInput = document.querySelector<HTMLInputElement>(
-			'.FiringSolution__dialog input'
+			'.FiringSolution__dialog .DistanceInput__container input'
 		);
 		const firingSolutionInput = pinnedInput ?? dialogInput;
 
@@ -686,6 +649,9 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 	);
 
 	return {
+		selectUnit,
+		chooseFiringUnit,
+		getFiringUnit,
 		addUnit,
 		removeUnit,
 		setUnitSource,

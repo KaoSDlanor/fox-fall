@@ -3,7 +3,7 @@
 		ref="selectElement"
 		v-model="modelValue"
 		enable-search
-		enable-clear
+		:enable-clear="props.enableClear"
 		:options="selectUnitOptions"
 		:placeholder="props.placeholder"
 	>
@@ -28,11 +28,13 @@
 	const props = withDefaults(
 		defineProps<{
 			placeholder?: string;
+			enableClear?: boolean;
 			whiteList?: SelectUnitOptions['whiteList'];
 			blackList?: SelectUnitOptions['blackList'];
 		}>(),
 		{
 			placeholder: 'Select a unit',
+			enableClear: true,
 		}
 	);
 
