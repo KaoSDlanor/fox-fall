@@ -425,10 +425,10 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		}
 
 		const pinnedInput = document.querySelector<HTMLInputElement>(
-			'.OverlayFiringSolution__container input'
+			'.OverlayFiringSolution__container .DistanceInput__container input'
 		);
 		const dialogInput = document.querySelector<HTMLInputElement>(
-			'.FiringSolution__dialog input'
+			'.FiringSolution__dialog .DistanceInput__container input'
 		);
 		const firingSolutionInput = pinnedInput ?? dialogInput;
 

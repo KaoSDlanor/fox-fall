@@ -143,7 +143,7 @@
 				'3. Right click what you want to hit and choose Target.',
 				'4. In the Wind panel, enter your best estimate of the wind: the direction it is blowing towards, and its strength as the Tier.',
 				'5. Aim your gun using the rounded distance and azimuth in the bottom right.',
-				'If you have several guns or targets, select or pin the ones you want to use.',
+				'If you have several guns or targets, choose the ones you want to use in the "Firing solution" panel, or click them on the map.',
 				'',
 				'CORRECTING YOUR WIND ESTIMATE',
 				'Fire a shot, then right click where it landed. Choose LandingZone and, if asked, the target you were firing at. Click "Update wind" in its panel to correct the wind, then aim again.',

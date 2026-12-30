@@ -34,7 +34,9 @@
 						:is="props.options.get(value)!.icon"
 						class="FoxSelect__icon"
 					/>
-					{{ props.options.get(value)?.label }}
+					<span class="FoxSelect__label-text">{{
+						props.options.get(value)?.label
+					}}</span>
 				</template>
 			</slot>
 		</span>

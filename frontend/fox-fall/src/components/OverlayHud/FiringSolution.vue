@@ -7,44 +7,27 @@
 		:visible="artillery.overlayOpen.value"
 		class="FiringSolution__dialog"
 	>
-		<template #header>
-			<span
-				class="FiringSolution__pair"
-				v-if="artillery.selectedFiringPair.value"
-			>
-				<Component
-					:is="
-						getUnitIcon(
-							artillery.sharedState.currentState.value.unitMap,
-							artillery.selectedFiringPair.value.artillery
-						)
-					"
-				/>
-				{{
-					getUnitLabel(
-						artillery.sharedState.currentState.value.unitMap,
-						artillery.selectedFiringPair.value.artillery
-					)
-				}}
-				<i class="pi pi-arrow-right" />
-				<Component
-					:is="
-						getUnitIcon(
-							artillery.sharedState.currentState.value.unitMap,
-							artillery.selectedFiringPair.value.target
-						)
-					"
-				/>
-				{{
-					getUnitLabel(
-						artillery.sharedState.currentState.value.unitMap,
-						artillery.selectedFiringPair.value.target
-					)
-				}}
-			</span>
-			<template v-else>Firing solution</template>
-		</template>
+		<template #header>Firing solution</template>
 		<div class="FiringSolution__information">
+			<div class="FiringSolution__pair">
+				<SelectOneUnit
+					class="FiringSolution__unit"
+					:white-list="{ type: [UnitType.Artillery] }"
+					placeholder="No gun"
+					:enable-clear="false"
+					:model-value="artillery.getFiringUnit(UnitType.Artillery)?.id"
+					@update:model-value="artillery.chooseFiringUnit($event!)"
+				/>
+				<i class="pi pi-arrow-right" />
+				<SelectOneUnit
+					class="FiringSolution__unit"
+					:white-list="{ type: [UnitType.Target] }"
+					placeholder="No target"
+					:enable-clear="false"
+					:model-value="artillery.getFiringUnit(UnitType.Target)?.id"
+					@update:model-value="artillery.chooseFiringUnit($event!)"
+				/>
+			</div>
 			<FiringSolutionInputs
 				class="FiringSolution__inputs"
 				distance-label="Rounded distance"
@@ -81,10 +64,6 @@
 			&::before {
 				display: none;
 			}
-
-			img {
-				filter: brightness(0);
-			}
 		}
 
 		.FoxDialog__header-action--active {
@@ -93,13 +72,35 @@
 	}
 
 	.FiringSolution__pair {
-		display: flex;
-		flex-direction: row;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		align-items: center;
-		gap: 0.4em;
+		gap: 0.25em;
+		margin-bottom: 0.6em;
 
-		.pi {
+		> .pi {
+			color: var(--color-muted);
 			font-size: 0.8em;
+		}
+	}
+
+	.FiringSolution__unit {
+		.FoxSelect__label {
+			min-width: 0;
+		}
+
+		.FoxSelect__icon {
+			flex: none;
+		}
+
+		.FoxSelect__label-text {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		+ .FoxSelect__options {
+			position-try-order: most-height;
 		}
 	}
 
@@ -123,11 +124,12 @@
 <script setup lang="ts">
 	import { useWindowSize } from '@vueuse/core';
 	import { computed } from 'vue';
+	import { UnitType } from '@packages/data/dist/artillery/unit';
 	import FoxDialog from '@packages/frontend-libs/dist/FoxDialog.vue';
 	import FiringSolutionInputs from '@/components/inputs/FiringSolutionInputs.vue';
+	import SelectOneUnit from '@/components/inputs/select-unit/SelectOneUnit.vue';
 	import { formatDistance } from '@/lib/format';
 	import { artillery, interfaceVisibility } from '@/lib/globals';
-	import { getUnitIcon, getUnitLabel } from '@/lib/unit';
 	import { useToggleButtonStore } from '@/stores/toggle-button';
 
 	const toggleButtonStore = useToggleButtonStore();
