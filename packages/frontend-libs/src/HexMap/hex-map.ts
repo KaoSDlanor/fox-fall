@@ -166,8 +166,12 @@ export function useHexMap(options: HexMapOptions) {
 	const hexesUsingDynamicData = computed(() =>
 		showIcons.value || showZones.value ? nearbyHexes.value : []
 	);
+	// Loaded at any zoom, so that zooming in does not have to wait for the labels
 	const hexesUsingStaticData = computed(() =>
-		showRegionLabels.value || showMinorLabels.value ? nearbyHexes.value : []
+		(filters?.regionLabel?.value ?? true) ||
+		(filters?.minorLabel?.value ?? true)
+			? nearbyHexes.value
+			: []
 	);
 
 	const moveTo = (context: Context2D, x: number, y: number) => {
