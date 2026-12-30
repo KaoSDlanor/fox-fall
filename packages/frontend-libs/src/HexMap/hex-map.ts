@@ -83,7 +83,8 @@ export function useHexMap(options: HexMapOptions) {
 		drawRegionLabels,
 		drawIcons,
 		drawMinorLabels,
-		overviewOpacity,
+		placeNameOpacity,
+		zoneOpacity,
 	} = useShouldRender({ width, height, zoom });
 
 	const rotation = computed(() => {
@@ -141,19 +142,18 @@ export function useHexMap(options: HexMapOptions) {
 	const showIcons = computed(
 		() => drawIcons.value && (filters?.mapIcon?.value ?? true)
 	);
-	const showOverview = computed(() => overviewOpacity.value > 0);
 	const showZones = computed(
-		() => showOverview.value && (filters?.mapZone?.value ?? true)
+		() => zoneOpacity.value > 0 && (filters?.mapZone?.value ?? true)
 	);
 	const showRegionLabels = computed(
 		() =>
-			showOverview.value &&
+			placeNameOpacity.value > 0 &&
 			drawRegionLabels.value &&
 			(filters?.regionLabel?.value ?? true)
 	);
 	const showMinorLabels = computed(
 		() =>
-			showOverview.value &&
+			placeNameOpacity.value > 0 &&
 			drawMinorLabels.value &&
 			(filters?.minorLabel?.value ?? true)
 	);
@@ -331,12 +331,13 @@ export function useHexMap(options: HexMapOptions) {
 		context.save();
 		if (showIcons.value) drawMapIcons(context);
 
-		context.globalAlpha = overviewOpacity.value;
+		context.globalAlpha = zoneOpacity.value;
 		if (showZones.value) {
 			for (const placedHex of visibleHexes.value) {
 				drawHexZones(context, placedHex);
 			}
 		}
+		context.globalAlpha = placeNameOpacity.value;
 		if (showMinorLabels.value) {
 			drawMapLabels(context, MapMarkerType.Minor, minorFontSize);
 		}

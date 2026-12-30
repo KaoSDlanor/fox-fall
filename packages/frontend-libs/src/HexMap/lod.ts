@@ -1,9 +1,11 @@
 import { HEX_SIZE } from '@packages/data/dist/artillery/map';
 import { computed, type Ref } from 'vue';
 
-// Metres of the map which fit into the shorter side of the screen
-const OVERVIEW_FADE_START = 750;
-const OVERVIEW_FADE_END = 400;
+// In metres of the map which fit into the shorter side of the screen
+type Fade = { visibleFrom: number; hiddenUntil: number };
+const PLACE_NAME_FADE: Fade = { visibleFrom: 750, hiddenUntil: 400 };
+// Hidden until the whole range of 150mm and rocket artillery fits on the screen
+const ZONE_FADE: Fade = { visibleFrom: 2000, hiddenUntil: 1250 };
 
 export type ShouldRenderOptions = {
 	width: Ref<number>;
@@ -26,14 +28,17 @@ export function useShouldRender(options: ShouldRenderOptions) {
 	const drawMinorLabels = computed(() => options.width.value / options.zoom.value < HEX_SIZE.width * 0.5 ||
 		options.height.value / options.zoom.value < HEX_SIZE.height * 0.5);
 
-	const overviewOpacity = computed(() => {
-		const visibleMetres =
-			Math.min(options.width.value, options.height.value) / options.zoom.value;
+	const visibleMetres = computed(
+		() =>
+			Math.min(options.width.value, options.height.value) / options.zoom.value
+	);
+	const getOpacity = ({ visibleFrom, hiddenUntil }: Fade) => {
 		const opacity =
-			(visibleMetres - OVERVIEW_FADE_END) /
-			(OVERVIEW_FADE_START - OVERVIEW_FADE_END);
+			(visibleMetres.value - hiddenUntil) / (visibleFrom - hiddenUntil);
 		return Math.min(Math.max(opacity, 0), 1);
-	});
+	};
+	const placeNameOpacity = computed(() => getOpacity(PLACE_NAME_FADE));
+	const zoneOpacity = computed(() => getOpacity(ZONE_FADE));
 
 	return {
 		drawHexLabels,
@@ -41,6 +46,7 @@ export function useShouldRender(options: ShouldRenderOptions) {
 		drawDocuments,
 		drawIcons,
 		drawMinorLabels,
-		overviewOpacity,
+		placeNameOpacity,
+		zoneOpacity,
 	};
 };
