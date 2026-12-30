@@ -29,17 +29,12 @@
 	import { UnitType, type Unit } from '@packages/data/dist/artillery/unit';
 	import { artillery } from '@/lib/globals';
 	import { settings } from '@/lib/settings';
-	import {
-		useFocusedUnitIds,
-		usePrimaryUnitsByType,
-		useUnitsByType,
-	} from '@/mixins/focused-units';
+	import { useFocusedUnitIds, useUnitsByType } from '@/mixins/focused-units';
 	import { computed } from 'vue';
 	import FiringArc from './FiringArc.vue';
 
 	const unitsByType = useUnitsByType();
 	const focusedUnitIds = useFocusedUnitIds();
-	const primaryUnitsByType = usePrimaryUnitsByType();
 
 	type FiringArc = {
 		from: Unit;
@@ -50,6 +45,7 @@
 
 	const firingArcList = computed(() => {
 		const output: FiringArc[] = [];
+		const firingPair = artillery.selectedFiringPair.value;
 
 		for (const targetUnit of unitsByType.value[UnitType.Target]) {
 			for (const artilleryUnit of unitsByType.value[UnitType.Artillery]) {
@@ -57,9 +53,8 @@
 					focusedUnitIds.value.includes(artilleryUnit.id) ||
 					focusedUnitIds.value.includes(targetUnit.id);
 				const isPrimary =
-					primaryUnitsByType.value[UnitType.Artillery]?.id ===
-						artilleryUnit.id &&
-					primaryUnitsByType.value[UnitType.Target]?.id === targetUnit.id;
+					firingPair?.artillery === artilleryUnit.id &&
+					firingPair.target === targetUnit.id;
 
 				if (!isFocused && !isPrimary) continue;
 				const firingArc: FiringArc = {

@@ -43,31 +43,3 @@ export function useUnitsByType() {
 		return output;
 	});
 };
-
-export function usePrimaryUnitsByType() {
-	const unitsByType = useUnitsByType();
-	const focusedUnitIds = useFocusedUnitIds();
-
-	return computed(() => {
-		const output: Partial<Record<UnitType, Unit>> = {};
-
-		for (const unitType of Object.keys(unitsByType.value).map(Number) as UnitType[]) {
-			const units = unitsByType.value[unitType];
-			if (units.length === 0) continue;
-			if (units.length === 1) {
-				output[unitType] = units[0];
-				continue;
-			}
-			const highlightedUnit = units.find((unit) =>
-				focusedUnitIds.value.includes(unit.id)
-			);
-			if (highlightedUnit != null) {
-				output[unitType] = highlightedUnit;
-				continue;
-			}
-			output[unitType] = units[0];
-		}
-
-		return output;
-	});
-};
