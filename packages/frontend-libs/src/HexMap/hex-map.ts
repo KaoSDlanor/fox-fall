@@ -13,7 +13,7 @@ import type { Viewport } from '@/viewport/viewport';
 import { useHexImages } from './hex-images';
 import { type Context2D, traceHex } from './hex-shape';
 import { useShouldRender } from './lod';
-import { useMapZones } from './map-zones';
+import { getZoneColor, useMapZones } from './map-zones';
 import { type TeamIcon, useTeamIcons } from './team-icons';
 
 const NEARBY_MARGIN = 0.25;
@@ -124,8 +124,14 @@ export function useHexMap(options: HexMapOptions) {
 		onLoaded: onAssetsChanged,
 	});
 	const teamIcons = mapData && useTeamIcons(onAssetsChanged);
-	const mapZones =
-		mapData && useMapZones(mapData.dynamicMapData, onAssetsChanged);
+	const mapZones = mapData && useMapZones(mapData.dynamicMapData);
+	watch(
+		() =>
+			[mapData?.staticMapData, mapData?.dynamicMapData].flatMap((data) =>
+				Object.values(data?.value ?? {})
+			),
+		onAssetsChanged
+	);
 
 	const moveTo = (context: Context2D, x: number, y: number) => {
 		const ratio = pixelRatio.value;
@@ -158,10 +164,24 @@ export function useHexMap(options: HexMapOptions) {
 	};
 
 	const drawHexZones = (context: Context2D, placedHex: PlacedHex) => {
-		const zones = mapZones?.getZoneImage(placedHex.hex);
-		if (zones == null) return;
+		const zones = mapZones?.getZones(placedHex.hex) ?? [];
+		if (zones.length === 0) return;
+		context.save();
 		moveToHex(context, placedHex);
-		context.drawImage(zones, 0, 0, HEX_SIZE.width, HEX_SIZE.height);
+		traceHex(context, HEX_SIZE.width, HEX_SIZE.height);
+		context.clip();
+		context.strokeStyle = 'black';
+		context.lineWidth = 3;
+		context.stroke();
+
+		context.strokeStyle = 'rgba(0 0 0 / 0.3)';
+		context.lineWidth = 2;
+		for (const { path, team } of zones) {
+			context.fillStyle = getZoneColor(team);
+			context.fill(path);
+			context.stroke(path);
+		}
+		context.restore();
 	};
 
 	const getItemPosition = (
