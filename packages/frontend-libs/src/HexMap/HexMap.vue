@@ -36,8 +36,8 @@
 		pauseUpdates?: boolean;
 	}>();
 
-	const DYNAMIC_DATA_REFRESH_INTERVAL = 60_000;
-	const STATIC_DATA_REFRESH_INTERVAL = 60 * 60_000;
+	const DYNAMIC_DATA_POLL_INTERVAL = 60_000;
+	const STATIC_DATA_POLL_INTERVAL = 60 * 60_000;
 
 	const canvasElement = shallowRef<HTMLCanvasElement | null>(null);
 	const viewport = injectViewport();
@@ -91,7 +91,7 @@
 			props.pauseUpdates ? [] : hexesUsingDynamicData.value
 		),
 		isDynamic: true,
-		refreshInterval: DYNAMIC_DATA_REFRESH_INTERVAL,
+		pollInterval: DYNAMIC_DATA_POLL_INTERVAL,
 		mapData: dynamicMapData,
 	});
 	useWarMapData({
@@ -100,7 +100,7 @@
 			props.pauseUpdates ? [] : hexesUsingStaticData.value
 		),
 		isDynamic: false,
-		refreshInterval: STATIC_DATA_REFRESH_INTERVAL,
+		pollInterval: STATIC_DATA_POLL_INTERVAL,
 		mapData: staticMapData,
 	});
 </script>
