@@ -224,6 +224,7 @@
 			artillery.selectedUnit.value || undefined,
 			payload
 		);
+		if (payload.targetId != null) artillery.chooseFiringUnit(payload.targetId);
 
 		contextMenuPosition.value = null;
 	};

@@ -658,25 +658,20 @@
 			withHandling(() => {
 				if (unit.value == null) return;
 
-				if (unit.value.targetId == null) {
-					unit.value.targetId = Object.values(
-						artillery.sharedState.currentState.value.unitMap
-					).find((unit) => unit.type === UnitType.Target)?.id;
-				}
-
 				isWindUpdated = artillery.editWind(
 					unit.value.id,
 					langingZoneFiringSolution.value,
 					!pinned.value
 				);
 
-				if (isWindUpdated && unit.value?.targetId != null) {
+				const targetId = artillery.selectedFiringPair.value?.target;
+				if (isWindUpdated && unit.value != null && targetId != null) {
 					setUnitResolvedVector(
 						artillery.sharedState.currentState.value.unitMap,
 						unit.value.id,
 						getUnitResolvedVector(
 							artillery.sharedState.currentState.value.unitMap,
-							unit.value.targetId
+							targetId
 						)
 					);
 				}

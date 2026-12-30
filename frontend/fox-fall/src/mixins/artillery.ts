@@ -116,7 +116,7 @@ export function useArtillery(options: ArtilleryOptions = {}) {
 		event?: PointerEvent,
 		vector?: Ref<Vector>,
 		parentUnitId?: string,
-		specs?: Pick<Unit, 'ammunition' | 'platform' | 'spottingType' | 'targetId'>
+		specs?: Pick<Unit, 'ammunition' | 'platform' | 'spottingType'>
 	) => {
 		if (vector == null) {
 			vector = ref(

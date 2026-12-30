@@ -38,7 +38,7 @@ export function createUnit(
 	type: UnitType,
 	vector: Ref<Vector>,
 	parentId?: string,
-	specs?: Pick<Unit, 'ammunition' | 'platform' | 'spottingType' | 'targetId'>
+	specs?: Pick<Unit, 'ammunition' | 'platform' | 'spottingType'>
 ): Ref<Unit> {
 	return ref({
 		id: generateId(),
@@ -46,7 +46,6 @@ export function createUnit(
 		vector: vector.value.angularVector,
 		canDrag: parentId == null,
 		parentId,
-		targetId: specs?.targetId,
 		ammunition: specs?.ammunition,
 		platform: specs?.platform,
 		spottingType: specs?.spottingType,

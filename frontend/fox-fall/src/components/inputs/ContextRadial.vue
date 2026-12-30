@@ -41,8 +41,8 @@
 
 	export type Payload = Pick<
 		Unit,
-		'type' | 'ammunition' | 'platform' | 'spottingType' | 'targetId'
-	>;
+		'type' | 'ammunition' | 'platform' | 'spottingType'
+	> & { targetId?: string };
 
 	const emit = defineEmits<{
 		(e: 'cancel'): void;
