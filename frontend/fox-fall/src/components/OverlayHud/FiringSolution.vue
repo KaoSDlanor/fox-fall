@@ -52,6 +52,11 @@
 		right: auto;
 
 		.FoxDialog__header {
+			--header-focused-background: color-mix(
+				in srgb,
+				var(--color-selected),
+				white 25%
+			);
 			--p-button-text-primary-hover-background: var(--color-highlight);
 			--p-button-text-primary-active-background: var(--color-highlight);
 			--p-button-text-secondary-color: rgba(0, 0, 0, 0.6);

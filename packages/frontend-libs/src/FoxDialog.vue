@@ -129,9 +129,16 @@
 		@include surface.floating-panel();
 
 		&:focus,
-		&:focus-within {
+		&:has(:focus) {
 			border-color: color-mix(in srgb, constants.$accent 40%, constants.$line);
 			outline: none;
+
+			.FoxDialog__header {
+				background: var(
+					--header-focused-background,
+					color-mix(in srgb, constants.$marking 20%, constants.$panel)
+				);
+			}
 		}
 
 		&.FoxDialog__container-moving {
