@@ -1,9 +1,9 @@
+import type { HexMapFilters } from "@packages/frontend-libs/dist/HexMap/hex-map";
 import { runGlobal } from "@packages/frontend-libs/dist/scope";
 import { type Ref, ref } from "vue";
 import { MarkerType } from "../router/instance/view/components/canvas/marker";
-import type { HexMapOptions } from "@/router/instance/view/components/canvas/hex-map";
 
-export type RenderFilters = HexMapOptions['elementFilters'] & {
+export type RenderFilters = HexMapFilters & {
 	documents?: Ref<boolean>;
 	userIcons?: Ref<boolean>;
 	markerLayer?: Ref<boolean>;
