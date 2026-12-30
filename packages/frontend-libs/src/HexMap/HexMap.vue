@@ -19,15 +19,25 @@
 </style>
 
 <script setup lang="ts">
+	import type { Shard, WarMapData } from '@packages/foxhole-api';
 	import { useDevicePixelRatio } from '@vueuse/core';
-	import { computed, onMounted, shallowRef } from 'vue';
+	import { computed, onMounted, ref, shallowRef } from 'vue';
 	import type { MapSource } from '@/assets/images/hex-maps';
 	import { injectViewport } from '@/viewport/viewport';
 	import { useHexMap } from './hex-map';
+	import { useWarMapData } from './war-map-data';
 
 	const props = defineProps<{
 		mapSource?: MapSource;
+		shard?: Shard;
+		showIcons?: boolean;
+		showZones?: boolean;
+		showPlaceNames?: boolean;
+		pauseUpdates?: boolean;
 	}>();
+
+	const DYNAMIC_DATA_REFRESH_INTERVAL = 60_000;
+	const STATIC_DATA_REFRESH_INTERVAL = 60 * 60_000;
 
 	const canvasElement = shallowRef<HTMLCanvasElement | null>(null);
 	const viewport = injectViewport();
@@ -43,12 +53,27 @@
 		drawForeground(context);
 	};
 
-	const { drawBackdrop, drawForeground } = useHexMap({
+	const dynamicMapData = ref<Record<string, WarMapData>>({});
+	const staticMapData = ref<Record<string, WarMapData>>({});
+	const showPlaceNames = computed(() => props.showPlaceNames);
+	const {
+		drawBackdrop,
+		drawForeground,
+		hexesUsingDynamicData,
+		hexesUsingStaticData,
+	} = useHexMap({
 		viewport,
 		width,
 		height,
 		pixelRatio,
 		mapSource: computed(() => props.mapSource),
+		mapData: { dynamicMapData, staticMapData },
+		filters: {
+			mapIcon: computed(() => props.showIcons),
+			mapZone: computed(() => props.showZones),
+			regionLabel: showPlaceNames,
+			minorLabel: showPlaceNames,
+		},
 		labelFont: computed(() =>
 			canvasElement.value == null
 				? 'sans-serif'
@@ -58,4 +83,24 @@
 		onRenderRequired: render,
 	});
 	onMounted(render);
+
+	const shard = computed(() => props.shard);
+	useWarMapData({
+		shard,
+		hexes: computed(() =>
+			props.pauseUpdates ? [] : hexesUsingDynamicData.value
+		),
+		isDynamic: true,
+		refreshInterval: DYNAMIC_DATA_REFRESH_INTERVAL,
+		mapData: dynamicMapData,
+	});
+	useWarMapData({
+		shard,
+		hexes: computed(() =>
+			props.pauseUpdates ? [] : hexesUsingStaticData.value
+		),
+		isDynamic: false,
+		refreshInterval: STATIC_DATA_REFRESH_INTERVAL,
+		mapData: staticMapData,
+	});
 </script>

@@ -2,6 +2,11 @@
 	<HexMap
 		v-if="settings.backdropMode === BackdropMode.Map"
 		:map-source="settings.mapSource"
+		:shard="settings.shard"
+		:show-icons="settings.showMapIcons"
+		:show-zones="settings.showTerritories"
+		:show-place-names="settings.showPlaceNames"
+		:pause-updates="!artillery.overlayOpen.value"
 	/>
 
 	<Viewport>

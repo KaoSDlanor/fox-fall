@@ -133,6 +133,29 @@ export function useHexMap(options: HexMapOptions) {
 		onAssetsChanged
 	);
 
+	const showIcons = computed(
+		() => drawIcons.value && (filters?.mapIcon?.value ?? true)
+	);
+	const showZones = computed(() => filters?.mapZone?.value ?? true);
+	const showRegionLabels = computed(
+		() => drawRegionLabels.value && (filters?.regionLabel?.value ?? true)
+	);
+	const showMinorLabels = computed(
+		() => drawMinorLabels.value && (filters?.minorLabel?.value ?? true)
+	);
+
+	const nearbyHexes = computed(() =>
+		hexesNearestFirst.value
+			.filter(({ isNearby }) => isNearby)
+			.map(({ hex }) => hex)
+	);
+	const hexesUsingDynamicData = computed(() =>
+		showIcons.value || showZones.value ? nearbyHexes.value : []
+	);
+	const hexesUsingStaticData = computed(() =>
+		showRegionLabels.value || showMinorLabels.value ? nearbyHexes.value : []
+	);
+
 	const moveTo = (context: Context2D, x: number, y: number) => {
 		const ratio = pixelRatio.value;
 		context.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio);
@@ -292,18 +315,16 @@ export function useHexMap(options: HexMapOptions) {
 		const minorFontSize = regionFontSize / 1.5;
 
 		context.save();
-		if (drawIcons.value && (filters?.mapIcon?.value ?? true)) {
-			drawMapIcons(context);
-		}
-		if (filters?.mapZone?.value ?? true) {
+		if (showIcons.value) drawMapIcons(context);
+		if (showZones.value) {
 			for (const placedHex of visibleHexes.value) {
 				drawHexZones(context, placedHex);
 			}
 		}
-		if (drawMinorLabels.value && (filters?.minorLabel?.value ?? true)) {
+		if (showMinorLabels.value) {
 			drawMapLabels(context, MapMarkerType.Minor, minorFontSize);
 		}
-		if (drawRegionLabels.value && (filters?.regionLabel?.value ?? true)) {
+		if (showRegionLabels.value) {
 			drawMapLabels(context, MapMarkerType.Region, regionFontSize);
 		}
 		if (drawHexLabels.value && (filters?.hexLabel?.value ?? true)) {
@@ -333,5 +354,10 @@ export function useHexMap(options: HexMapOptions) {
 		{ flush: 'post' }
 	);
 
-	return { drawBackdrop, drawForeground };
+	return {
+		drawBackdrop,
+		drawForeground,
+		hexesUsingDynamicData,
+		hexesUsingStaticData,
+	};
 }

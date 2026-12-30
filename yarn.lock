@@ -944,6 +944,7 @@ __metadata:
     "@kaosdlanor/kanim": "npm:^1.0.1"
     "@kaosdlanor/vue-reactivity": "npm:^1.0.2"
     "@packages/data": "workspace:*"
+    "@packages/foxhole-api": "workspace:*"
     "@packages/frontend-libs": "workspace:*"
     "@packages/polyfills": "workspace:*"
     "@primeuix/themes": "npm:^1.0.0"
