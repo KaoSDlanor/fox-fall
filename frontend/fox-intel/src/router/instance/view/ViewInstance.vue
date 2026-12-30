@@ -146,6 +146,8 @@ import { MAP_SIZE } from '@packages/data/dist/artillery/map';
 import { Vector } from '@packages/data/dist/artillery/vector';
 import { Team, TEAM_COLOR } from '@packages/foxhole-api';
 import { MapSource } from '@packages/frontend-libs/dist/assets/images/hex-maps';
+import { useHexMap } from '@packages/frontend-libs/dist/HexMap/hex-map';
+import { useShouldRender } from '@packages/frontend-libs/dist/HexMap/lod';
 import {
 	withHandling,
 	withHandlingAsync,
@@ -175,9 +177,8 @@ import {
 	markerDisabled,
 } from '@/lib/globals';
 import { provideIntelInstance, useIntelInstance } from '@/lib/intel-instance';
-import { useShouldRender } from '@/lib/lod';
+import { useWarData } from '@/lib/war-data';
 import router from '@/router';
-import { useHexMap } from './components/canvas/hex-map';
 import ImagePaste from './components/canvas/ImagePaste';
 import { useMarker } from './components/canvas/marker';
 import { useRenderState } from './components/canvas/render-state';
@@ -229,20 +230,16 @@ const { addIcon, icons } = useIcons({
 
 provideViewport(viewport);
 
-const {
-	renderingState: hexMapRenderingState,
-	backdropCanvas: hexMapCanvasElement,
-	foregroundCanvas: hexMapForegroundCanvasElement,
-	start: startHexMap,
-	stop: stopHexMap,
-} = useHexMap({
-	instanceId: computed(() => props.instanceId),
-	mapSource: MapSource.ImprovedMapModRustardKnightEdit,
-	position: computed(() => viewport.value.position),
-	zoom: computed(() => viewport.value.resolvedZoom),
+const renderingState = useRenderState();
+
+const { drawBackdrop, drawForeground } = useHexMap({
+	viewport,
 	width,
 	height,
-	elementFilters: renderFilters,
+	mapSource: ref(MapSource.ImprovedMapModRustardKnightEdit),
+	mapData: useWarData({ instanceId: computed(() => props.instanceId) }),
+	filters: renderFilters,
+	onRenderRequired: () => renderingState.setRenderRequired(true),
 });
 
 const {
@@ -299,10 +296,8 @@ const requestFrame = () => {
 	frameRequest = requestAnimationFrame(() => withHandling(() => render()));
 };
 
-const renderingState = useRenderState();
 let running = false;
 markerRenderingState.emitter.on('render-required', () => renderingState.setRenderRequired(true));
-hexMapRenderingState.emitter.on('render-required', () => renderingState.setRenderRequired(true));
 
 const render = () => {
 	cancelFrame();
@@ -310,13 +305,7 @@ const render = () => {
 	try {
 		if (!context.value) return;
 		context.value.clearRect(0, 0, width.value, height.value);
-		context.value.drawImage(
-			hexMapCanvasElement,
-			0,
-			0,
-			width.value,
-			height.value
-		);
+		drawBackdrop(context.value);
 		if (renderFilters.markerLayer.value) {
 			context.value.drawImage(
 				markerCanvasElement,
@@ -326,13 +315,7 @@ const render = () => {
 				height.value
 			);
 		}
-		context.value.drawImage(
-			hexMapForegroundCanvasElement,
-			0,
-			0,
-			width.value,
-			height.value
-		);
+		drawForeground(context.value);
 	} finally {
 		renderingState.setRenderRequired(false);
 	}
@@ -346,14 +329,12 @@ renderingState.emitter.on('render-required', () => {
 
 onMounted(() => {
 	if (!canvasElement.value) return;
-	startHexMap();
 	startMarker();
 	running = true;
 	requestFrame();
 });
 
 onUnmounted(() => {
-	stopHexMap();
 	stopMarker();
 	running = false;
 	cancelFrame();
