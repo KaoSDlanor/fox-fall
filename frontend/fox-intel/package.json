@@ -31,7 +31,6 @@
     "@prosemark/paste-rich-text": "^0.0.2",
     "@prosemark/render-html": "^0.0.5",
     "@vueuse/core": "^12.2.0",
-    "d3-delaunay": "^6.0.4",
     "pinia": "^2.3.1",
     "primeicons": "^7.0.0",
     "primevue": "^4.3.1",
@@ -41,7 +40,6 @@
     "vue-tsc": "^2.2.0"
   },
   "devDependencies": {
-    "@types/d3-delaunay": "^6.0.4",
     "@types/node": "^22.7.4",
     "@vitejs/plugin-vue": "^4.4.0",
     "prettier": "^3.0.3",
