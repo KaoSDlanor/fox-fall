@@ -12,12 +12,3 @@ export function traceHex(context: Context2D, width: number, height: number) {
 	context.lineTo(0, height / 2);
 	context.closePath();
 }
-
-export function createHexCanvas(width: number, height: number) {
-	const canvas = new OffscreenCanvas(width, height);
-	const context = canvas.getContext('2d');
-	if (context == null) throw new Error('Failed to get hex canvas context');
-	traceHex(context, width, height);
-	context.clip();
-	return { canvas, context };
-}

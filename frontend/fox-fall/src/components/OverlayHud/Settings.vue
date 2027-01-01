@@ -13,6 +13,7 @@
 			<TabList>
 				<Tab as="div" value="features">Feature selection</Tab>
 				<Tab as="div" value="grid">Grid tweaks</Tab>
+				<Tab as="div" value="map">Map tweaks</Tab>
 				<Tab as="div" value="interface">Interface tweaks</Tab>
 				<Tab as="div" value="keyboard-shortcuts" v-if="isDesktopApp"
 					>Keyboard shortcuts</Tab
@@ -29,24 +30,6 @@
 							<PrimeCheckBox
 								binary
 								v-model="settings.transparentOverlay"
-								@update:model-value="saveSettings"
-							/>
-						</div>
-						<div
-							class="Settings__row"
-							v-if="settings.backdropMode === BackdropMode.Map"
-						>
-							<label>Map source</label>
-							<FoxSelect
-								:options="
-									new Map(
-										Object.keys(MapSource).map((mapSource) => [
-											MapSource[mapSource as keyof typeof MapSource],
-											{ label: mapSource },
-										])
-									)
-								"
-								v-model="settings.mapSource"
 								@update:model-value="saveSettings"
 							/>
 						</div>
@@ -146,6 +129,57 @@
 						</div>
 					</div>
 				</TabPanel>
+				<TabPanel value="map">
+					<div class="Settings__content">
+						<div class="Settings__row">
+							<label>Map source</label>
+							<FoxSelect
+								:options="
+									new Map(
+										Object.keys(MapSource).map((mapSource) => [
+											MapSource[mapSource as keyof typeof MapSource],
+											{ label: mapSource },
+										])
+									)
+								"
+								v-model="settings.mapSource"
+								@update:model-value="saveSettings"
+							/>
+						</div>
+						<div class="Settings__row">
+							<label>Show map icons</label>
+							<PrimeCheckBox
+								binary
+								v-model="settings.showMapIcons"
+								@update:model-value="saveSettings"
+							/>
+						</div>
+						<div class="Settings__row">
+							<label>Show territory colours</label>
+							<PrimeCheckBox
+								binary
+								v-model="settings.showTerritories"
+								@update:model-value="saveSettings"
+							/>
+						</div>
+						<div class="Settings__row">
+							<label>Show place names</label>
+							<PrimeCheckBox
+								binary
+								v-model="settings.showPlaceNames"
+								@update:model-value="saveSettings"
+							/>
+						</div>
+						<div class="Settings__row">
+							<label>Shard</label>
+							<FoxSelect
+								:options="SHARD_OPTIONS"
+								v-model="settings.shard"
+								@update:model-value="saveSettings"
+							/>
+						</div>
+					</div>
+				</TabPanel>
 				<TabPanel value="interface">
 					<div class="Settings__content">
 						<div class="Settings__row">
@@ -191,7 +225,7 @@
 							/>
 						</div>
 						<div class="Settings__row">
-							<label>Screenshot/map opacity</label>
+							<label>Screenshot opacity</label>
 							<NumberInput
 								:model-value="Math.floor(settings.screenshotOpacity * 100)"
 								@update:model-value="
@@ -358,6 +392,7 @@
 	import { WindDriftMode } from '@packages/data/dist/artillery/wind';
 	import { KeyboardCommand } from '@packages/data/dist/keyboard-config';
 	import type { UpdateConfig } from '@packages/data/dist/update-config';
+	import { Shard } from '@packages/foxhole-api';
 	import { MapSource } from '@packages/frontend-libs/dist/assets/images/hex-maps';
 	import FoxDialog from '@packages/frontend-libs/dist/FoxDialog.vue';
 	import FoxSelect from '@packages/frontend-libs/dist/inputs/FoxSelect.vue';
@@ -366,7 +401,6 @@
 	import { isDesktopApp, isOverlay } from '@/lib/is-overlay';
 	import { artillery } from '@/lib/globals';
 	import {
-		BackdropMode,
 		RangeFinderMode,
 		saveSettings,
 		settings,
@@ -374,6 +408,9 @@
 		// UserMode,
 	} from '@/lib/settings';
 
+	const SHARD_OPTIONS = new Map(
+		Object.values(Shard).map((shard) => [shard, { label: shard }])
+	);
 	const WIND_DRIFT_OPTIONS = new Map([
 		[WindDriftMode.Fixed, { label: 'Fixed' }],
 		[WindDriftMode.SquareRoot, { label: 'Square root (experimental)' }],

@@ -1,16 +1,19 @@
-import { ref } from 'vue';
+import { ref, shallowRef } from 'vue';
+import type HexMap from '@packages/frontend-libs/dist/HexMap/HexMap.vue';
 import { runGlobal } from '@packages/frontend-libs/dist/scope';
 import { useArtillery } from '@/mixins/artillery';
 import { useServerConnection } from '@/mixins/server-connection';
 import { useSyncedRoom } from '@/mixins/synced-room';
 import { until } from '@vueuse/core';
 
-const { artillery, interfaceVisibility, serverConnection, syncedRoom } = runGlobal(() => {
+const { artillery, hexMap, interfaceVisibility, serverConnection, syncedRoom } = runGlobal(() => {
 
 	const artillery = useArtillery({
 		onUnitUpdated: (unitId: string) => syncedRoom.updateUnit(unitId),
 		onWindUpdated: () => syncedRoom.updateWind(),
 	});
+
+	const hexMap = shallowRef<InstanceType<typeof HexMap> | null>(null);
 
 	const interfaceVisibility = ref({
 		syncSettings: false,
@@ -28,10 +31,11 @@ const { artillery, interfaceVisibility, serverConnection, syncedRoom } = runGlob
 
 	return {
 		artillery,
+		hexMap,
 		interfaceVisibility,
 		serverConnection,
 		syncedRoom,
 	};
 });
 
-export { interfaceVisibility, artillery, serverConnection, syncedRoom };
+export { interfaceVisibility, artillery, hexMap, serverConnection, syncedRoom };

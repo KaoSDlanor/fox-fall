@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { WindDriftMode } from '@packages/data/dist/artillery/wind';
+import { Shard } from '@packages/foxhole-api';
 import { MapSource } from '@packages/frontend-libs/dist/assets/images/hex-maps';
 import { isOverlay } from './is-overlay';
 
@@ -34,6 +35,10 @@ export const settings = ref({
 	transparentOverlay: isOverlay.value,
 	backdropMode: isOverlay.value ? BackdropMode.Grid : BackdropMode.Map,
 	mapSource: MapSource.ImprovedMapModRustardKnightEdit,
+	showMapIcons: true,
+	showTerritories: true,
+	showPlaceNames: true,
+	shard: Shard.Able,
 	userMode: UserMode.Advanced,
 	rangeFinderMode: RangeFinderMode.Detailed,
 	spreadMode: SpreadMode.Detailed,

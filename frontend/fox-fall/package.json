@@ -13,6 +13,7 @@
     "@kaosdlanor/kanim": "^1.0.1",
     "@kaosdlanor/vue-reactivity": "^1.0.2",
     "@packages/data": "workspace:*",
+    "@packages/foxhole-api": "workspace:*",
     "@packages/frontend-libs": "workspace:*",
     "@packages/polyfills": "workspace:*",
     "@primeuix/themes": "^1.0.0",

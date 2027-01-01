@@ -13,7 +13,7 @@ import type { Viewport } from '@/viewport/viewport';
 import { useHexImages } from './hex-images';
 import { type Context2D, traceHex } from './hex-shape';
 import { useShouldRender } from './lod';
-import { useMapZones } from './map-zones';
+import { getZoneColor, useMapZones } from './map-zones';
 import { type TeamIcon, useTeamIcons } from './team-icons';
 
 const NEARBY_MARGIN = 0.25;
@@ -78,8 +78,14 @@ export function useHexMap(options: HexMapOptions) {
 		assetsVersion.value++;
 	};
 
-	const { drawHexLabels, drawRegionLabels, drawIcons, drawMinorLabels } =
-		useShouldRender({ width, height, zoom });
+	const {
+		drawHexLabels,
+		drawRegionLabels,
+		drawIcons,
+		drawMinorLabels,
+		placeNameOpacity,
+		zoneOpacity,
+	} = useShouldRender({ width, height, zoom });
 
 	const rotation = computed(() => {
 		const angle = toRadians(viewport.value.rotation);
@@ -124,8 +130,49 @@ export function useHexMap(options: HexMapOptions) {
 		onLoaded: onAssetsChanged,
 	});
 	const teamIcons = mapData && useTeamIcons(onAssetsChanged);
-	const mapZones =
-		mapData && useMapZones(mapData.dynamicMapData, onAssetsChanged);
+	const mapZones = mapData && useMapZones(mapData.dynamicMapData);
+	watch(
+		() =>
+			[mapData?.staticMapData, mapData?.dynamicMapData].flatMap((data) =>
+				Object.values(data?.value ?? {})
+			),
+		onAssetsChanged
+	);
+
+	const showIcons = computed(
+		() => drawIcons.value && (filters?.mapIcon?.value ?? true)
+	);
+	const showZones = computed(
+		() => zoneOpacity.value > 0 && (filters?.mapZone?.value ?? true)
+	);
+	const showRegionLabels = computed(
+		() =>
+			placeNameOpacity.value > 0 &&
+			drawRegionLabels.value &&
+			(filters?.regionLabel?.value ?? true)
+	);
+	const showMinorLabels = computed(
+		() =>
+			placeNameOpacity.value > 0 &&
+			drawMinorLabels.value &&
+			(filters?.minorLabel?.value ?? true)
+	);
+
+	const nearbyHexes = computed(() =>
+		hexesNearestFirst.value
+			.filter(({ isNearby }) => isNearby)
+			.map(({ hex }) => hex)
+	);
+	const hexesUsingDynamicData = computed(() =>
+		showIcons.value || showZones.value ? nearbyHexes.value : []
+	);
+	// Loaded at any zoom, so that zooming in does not have to wait for the labels
+	const hexesUsingStaticData = computed(() =>
+		(filters?.regionLabel?.value ?? true) ||
+		(filters?.minorLabel?.value ?? true)
+			? nearbyHexes.value
+			: []
+	);
 
 	const moveTo = (context: Context2D, x: number, y: number) => {
 		const ratio = pixelRatio.value;
@@ -158,10 +205,24 @@ export function useHexMap(options: HexMapOptions) {
 	};
 
 	const drawHexZones = (context: Context2D, placedHex: PlacedHex) => {
-		const zones = mapZones?.getZoneImage(placedHex.hex);
-		if (zones == null) return;
+		const zones = mapZones?.getZones(placedHex.hex) ?? [];
+		if (zones.length === 0) return;
+		context.save();
 		moveToHex(context, placedHex);
-		context.drawImage(zones, 0, 0, HEX_SIZE.width, HEX_SIZE.height);
+		traceHex(context, HEX_SIZE.width, HEX_SIZE.height);
+		context.clip();
+		context.strokeStyle = 'black';
+		context.lineWidth = 3;
+		context.stroke();
+
+		context.strokeStyle = 'rgba(0 0 0 / 0.3)';
+		context.lineWidth = 2;
+		for (const { path, team } of zones) {
+			context.fillStyle = getZoneColor(team);
+			context.fill(path);
+			context.stroke(path);
+		}
+		context.restore();
 	};
 
 	const getItemPosition = (
@@ -272,20 +333,23 @@ export function useHexMap(options: HexMapOptions) {
 		const minorFontSize = regionFontSize / 1.5;
 
 		context.save();
-		if (drawIcons.value && (filters?.mapIcon?.value ?? true)) {
-			drawMapIcons(context);
-		}
-		if (filters?.mapZone?.value ?? true) {
+		if (showIcons.value) drawMapIcons(context);
+
+		context.globalAlpha = zoneOpacity.value;
+		if (showZones.value) {
 			for (const placedHex of visibleHexes.value) {
 				drawHexZones(context, placedHex);
 			}
 		}
-		if (drawMinorLabels.value && (filters?.minorLabel?.value ?? true)) {
+		context.globalAlpha = placeNameOpacity.value;
+		if (showMinorLabels.value) {
 			drawMapLabels(context, MapMarkerType.Minor, minorFontSize);
 		}
-		if (drawRegionLabels.value && (filters?.regionLabel?.value ?? true)) {
+		if (showRegionLabels.value) {
 			drawMapLabels(context, MapMarkerType.Region, regionFontSize);
 		}
+		context.globalAlpha = 1;
+
 		if (drawHexLabels.value && (filters?.hexLabel?.value ?? true)) {
 			const outlineWidth =
 				(LABEL_OUTLINE_WIDTH * hexFontSize) / MAX_HEX_LABEL_FONT_SIZE;
@@ -313,5 +377,10 @@ export function useHexMap(options: HexMapOptions) {
 		{ flush: 'post' }
 	);
 
-	return { drawBackdrop, drawForeground };
+	return {
+		drawBackdrop,
+		drawForeground,
+		hexesUsingDynamicData,
+		hexesUsingStaticData,
+	};
 }
