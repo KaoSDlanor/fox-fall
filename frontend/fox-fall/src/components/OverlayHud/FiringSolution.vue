@@ -39,14 +39,25 @@
 						!artillery.isFiringSolutionInRange.value,
 				}"
 			>
-				Exact
-				{{ formatDistance(artillery.selectedFiringVector.value?.distance ?? 0) }}
+				<template v-if="artillery.isFiringSolutionInRange.value">
+					Exact
+					{{
+						artillery.selectedFiringVector.value
+							? formatDistance(artillery.selectedFiringVector.value.distance)
+							: '–'
+					}}
+				</template>
+				<template v-else>
+					Out of range: {{ gunSpecs?.MIN_RANGE }}–{{ gunSpecs?.MAX_RANGE }} m
+				</template>
 			</span>
 		</div>
 	</FoxDialog>
 </template>
 
 <style lang="scss">
+	$column_width: 9.1em;
+
 	.FiringSolution__dialog {
 		top: auto;
 		right: auto;
@@ -78,7 +89,8 @@
 
 	.FiringSolution__pair {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		grid-template-columns: $column_width auto $column_width;
+		justify-content: start;
 		align-items: center;
 		gap: 0.25em;
 		margin-bottom: 0.6em;
@@ -110,13 +122,11 @@
 	}
 
 	.FiringSolution__information {
-		box-sizing: border-box;
-		width: 21em;
 		padding: 0.6em 0.8em;
 
 		.FiringSolution__inputs {
 			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-columns: repeat(2, calc($column_width / 2)) auto;
 			font-size: 2em;
 		}
 	}
@@ -139,7 +149,17 @@
 	import SelectOneUnit from '@/components/inputs/select-unit/SelectOneUnit.vue';
 	import { formatDistance } from '@/lib/format';
 	import { artillery, interfaceVisibility } from '@/lib/globals';
+	import { getUnitSpecs } from '@/lib/unit';
 	import { useToggleButtonStore } from '@/stores/toggle-button';
+
+	const gunSpecs = computed(() => {
+		const firingPair = artillery.selectedFiringPair.value;
+		if (firingPair == null) return undefined;
+		return getUnitSpecs(
+			artillery.sharedState.currentState.value.unitMap,
+			firingPair.artillery
+		);
+	});
 
 	const toggleButtonStore = useToggleButtonStore();
 	const windowSize = useWindowSize();
