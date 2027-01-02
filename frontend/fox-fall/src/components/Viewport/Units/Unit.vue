@@ -115,12 +115,13 @@
 	import PositionedElement from '@packages/frontend-libs/dist/viewport/PositionedElement.vue';
 	import { injectUnit } from '@/contexts/unit';
 	import { LAYER } from '@/lib/constants/ui';
-	import { artillery } from '@/lib/globals';
+	import { artillery, syncedRoom } from '@/lib/globals';
 	import { settings } from '@/lib/settings';
 	import {
 		getUnitIcon,
 		getUnitLabel,
 		getUnitResolvedVector,
+		setUnitResolvedVector,
 	} from '@/lib/unit';
 
 	const iconElement = shallowRef<InstanceType<typeof ArtilleryIcon>>(null!);
@@ -175,8 +176,18 @@
 		startEvent: PointerEvent;
 		startCursorViewport: Vector;
 		startUnitPosition: Vector;
+		heldChildPositions: Map<string, Vector>;
 	};
 	const moving = ref<null | MovingData>(null);
+
+	const getChildPositions = () => {
+		const { unitMap } = artillery.sharedState.currentState.value;
+		return new Map(
+			Object.values(unitMap)
+				.filter(({ parentId }) => parentId === unit.value.id)
+				.map(({ id }) => [id, getUnitResolvedVector(unitMap, id)])
+		);
+	};
 
 	const onPointerDown = (event: PointerEvent) => {
 		if (props.readonly) return;
@@ -211,6 +222,7 @@
 				})
 			),
 			startUnitPosition: Vector.fromAngularVector(unit.value.vector),
+			heldChildPositions: event.ctrlKey ? getChildPositions() : new Map(),
 		};
 		iconElement.value.$el.setPointerCapture(event.pointerId);
 	};
@@ -280,6 +292,15 @@
 					].vector = currentVector.angularVector;
 
 					emit('updated');
+
+					for (const [childId, position] of movingData.heldChildPositions) {
+						setUnitResolvedVector(
+							artillery.sharedState.currentState.value.unitMap,
+							childId,
+							position
+						);
+						syncedRoom.updateUnit(childId);
+					}
 				}),
 			undefined,
 			movingData.sharedStateId === artillery.sharedState.lastUpdate
