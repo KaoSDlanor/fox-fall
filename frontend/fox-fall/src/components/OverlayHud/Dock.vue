@@ -165,7 +165,7 @@
 				'Scroll: zoom (hold Ctrl for faster, Shift for slower)',
 				'Right click the map: add a unit',
 				'Click a unit: open its panel',
-				'Drag a unit: move it',
+				'Drag a unit: move it (hold Ctrl to keep the units sighted from it in place, right click to cancel)',
 				'Buttons in the top right: lock panning, lock zooming, fit all units on screen',
 				'',
 				'KEYBOARD (click the map first)',

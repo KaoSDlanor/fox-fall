@@ -21,6 +21,7 @@
 			@pointerdown.stop="($event) => onPointerDown($event)"
 			@pointermove="($event) => onPointerMove($event)"
 			@pointerup.stop="($event) => onPointerUp($event)"
+			@contextmenu="($event) => onContextMenu($event)"
 		>
 			<div class="Unit__border"></div>
 			<div class="Unit__label" v-if="unitLabel">
@@ -115,12 +116,13 @@
 	import PositionedElement from '@packages/frontend-libs/dist/viewport/PositionedElement.vue';
 	import { injectUnit } from '@/contexts/unit';
 	import { LAYER } from '@/lib/constants/ui';
-	import { artillery } from '@/lib/globals';
+	import { artillery, syncedRoom } from '@/lib/globals';
 	import { settings } from '@/lib/settings';
 	import {
 		getUnitIcon,
 		getUnitLabel,
 		getUnitResolvedVector,
+		setUnitResolvedVector,
 	} from '@/lib/unit';
 
 	const iconElement = shallowRef<InstanceType<typeof ArtilleryIcon>>(null!);
@@ -175,8 +177,19 @@
 		startEvent: PointerEvent;
 		startCursorViewport: Vector;
 		startUnitPosition: Vector;
+		heldChildPositions: Map<string, Vector>;
+		cancelled: boolean;
 	};
 	const moving = ref<null | MovingData>(null);
+
+	const getChildPositions = () => {
+		const { unitMap } = artillery.sharedState.currentState.value;
+		return new Map(
+			Object.values(unitMap)
+				.filter(({ parentId }) => parentId === unit.value.id)
+				.map(({ id }) => [id, getUnitResolvedVector(unitMap, id)])
+		);
+	};
 
 	const onPointerDown = (event: PointerEvent) => {
 		if (props.readonly) return;
@@ -211,6 +224,8 @@
 				})
 			),
 			startUnitPosition: Vector.fromAngularVector(unit.value.vector),
+			heldChildPositions: event.ctrlKey ? getChildPositions() : new Map(),
+			cancelled: false,
 		};
 		iconElement.value.$el.setPointerCapture(event.pointerId);
 	};
@@ -223,7 +238,7 @@
 			x: event.clientX - moving.value.startEvent.clientX,
 			y: event.clientY - moving.value.startEvent.clientY,
 		});
-		if (distanceMoved.distance <= 5) {
+		if (!moving.value.cancelled && distanceMoved.distance <= 5) {
 			open.value = !open.value;
 		}
 
@@ -232,23 +247,37 @@
 	};
 
 	const onPointerMove = (event: PointerEvent) => {
-		if (props.readonly) return;
+		if (props.readonly || !moving.value) return;
+		event.stopPropagation();
+		// Pressing another button during a drag triggers pointermove instead of pointerdown
+		if (event.button === 2) {
+			moveTo(moving.value.startCursorViewport);
+			moving.value.cancelled = true;
+			return;
+		}
+		moveTo(
+			artillery.viewport.value.toWorldPosition(
+				Vector.fromCartesianVector({
+					x: event.clientX,
+					y: event.clientY,
+				})
+			)
+		);
+	};
+
+	const onContextMenu = (event: MouseEvent) => {
+		if (!moving.value) return;
+		event.preventDefault();
+		event.stopPropagation();
+	};
+
+	const moveTo = (cursorPosition: Vector) => {
 		const movingData = moving.value;
-		if (!movingData) return;
+		if (!movingData || movingData.cancelled) return;
 
 		movingData.sharedStateId = artillery.sharedState.produceUpdate(
 			() =>
 				withHandling(() => {
-					event.stopPropagation();
-
-					const currentCursorViewport =
-						artillery.viewport.value.toWorldPosition(
-							Vector.fromCartesianVector({
-								x: event.clientX,
-								y: event.clientY,
-							})
-						);
-
 					const currentVector = Vector.fromAngularVector(
 						artillery.sharedState.currentState.value.unitMap[unit.value.id]
 							.vector
@@ -256,11 +285,11 @@
 					currentVector.cartesianVector = {
 						x:
 							movingData.startUnitPosition.x +
-							currentCursorViewport.x -
+							cursorPosition.x -
 							movingData.startCursorViewport.x,
 						y:
 							movingData.startUnitPosition.y +
-							currentCursorViewport.y -
+							cursorPosition.y -
 							movingData.startCursorViewport.y,
 					};
 
@@ -280,12 +309,21 @@
 					].vector = currentVector.angularVector;
 
 					emit('updated');
+
+					for (const [childId, position] of movingData.heldChildPositions) {
+						setUnitResolvedVector(
+							artillery.sharedState.currentState.value.unitMap,
+							childId,
+							position
+						);
+						syncedRoom.updateUnit(childId);
+					}
 				}),
 			undefined,
 			movingData.sharedStateId === artillery.sharedState.lastUpdate
 				? movingData.sharedStateId
 				: undefined
-		)?.id;
+		)?.id ?? movingData.sharedStateId;
 	};
 
 	watch(
